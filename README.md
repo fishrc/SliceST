@@ -15,11 +15,14 @@
 
 ```mermaid
 flowchart LR
-    X["基因表达矩阵 X"] --> SGCN1["SGCN 第1层"]
+    X["基因表达矩阵 X"] --> SGCN1
     X --> FGCN["特征图分支 FGCN"]
     LLM["冻结 LLM 基因语义 S"] --> FiLM["FiLM 语义仿射调制"]
 
-    SGCN1 --> SPEC["节点自适应多频带谱滤波 (spectral)"]
+    subgraph ASSE["自适应频谱空间编码器 (Adaptive Spectral Spatial Encoder)"]
+        SGCN1["初始空间投影层 (Graph Projection)"] --> SPEC["节点自适应多频带谱滤波层 (Bernstein Spectral)"]
+    end
+
     SPEC --> CAT["双分支拼接"]
     FGCN --> CAT
     CAT --> FiLM
