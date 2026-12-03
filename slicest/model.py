@@ -110,6 +110,7 @@ class SliceST(nn.Module):
         self.ZINB = ZINBDecoder(nfeat, nhid1, nhid2)
         self.dropout = dropout
         self.use_llm = slice_cfg.use_llm
+        self.sem_ctx_alpha = float(slice_cfg.sem_ctx_alpha)
 
         if self.use_llm:
             self.llm_head = LLMHead(llm_dim, nhid2)
@@ -157,7 +158,13 @@ class SliceST(nn.Module):
         emb_combined = torch.cat((emb_spa, emb_feat), dim=1)
 
         if self.use_llm:
-            sem = self.llm_head(llm_emb)
+            llm_in = (
+                (1.0 - self.sem_ctx_alpha) * llm_emb
+                + self.sem_ctx_alpha * torch.spmm(s_adj, llm_emb)
+                if self.sem_ctx_alpha > 0.0
+                else llm_emb
+            )
+            sem = self.llm_head(llm_in)
             alpha, beta = torch.chunk(self.modulation_mlp(sem), 2, dim=1)
             emb = (1.0 + alpha) * emb_combined + beta
         else:

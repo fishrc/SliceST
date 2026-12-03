@@ -5,6 +5,37 @@ from typing import Dict
 import numpy as np
 from scipy.optimize import linear_sum_assignment
 from sklearn.metrics import adjusted_rand_score, normalized_mutual_info_score
+from sklearn.neighbors import NearestNeighbors
+
+
+def spatial_refine(
+    pred: np.ndarray, coords: np.ndarray, k_clusters: int, k_nn: int = 15
+) -> np.ndarray:
+    """Apply post-hoc majority-vote spatial refinement over k_nn physical neighbors."""
+    pred = np.asarray(pred, dtype=np.int32)
+    coords = np.asarray(coords, dtype=np.float32)
+    n_nbrs = min(int(k_nn), len(pred) - 1)
+    if n_nbrs <= 0:
+        return pred.copy()
+
+    idx = (
+        NearestNeighbors(n_neighbors=n_nbrs + 1, n_jobs=1)
+        .fit(coords)
+        .kneighbors(coords, return_distance=False)[:, 1:]
+    )
+    nbr_labels = pred[idx]
+    counts = np.zeros((len(pred), k_clusters), dtype=np.int32)
+    for c in range(k_clusters):
+        counts[:, c] = (nbr_labels == c).sum(axis=1)
+
+    max_c = counts.max(axis=1, keepdims=True)
+    is_max = counts == max_c
+    unique_winner = is_max.sum(axis=1) == 1
+    orig_is_max = is_max[np.arange(len(pred)), pred]
+    out = pred.copy()
+    replace = (~orig_is_max) & unique_winner
+    out[replace] = counts[replace].argmax(axis=1)
+    return out
 
 
 def evaluate_partition(

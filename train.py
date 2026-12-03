@@ -20,7 +20,7 @@ from slicest import ConsensusDebiaser, SliceST, SliceSTConfig
 from slicest.config import SUPPORTED_DATASETS
 from slicest.data import DEFAULT_CACHE_ROOT, DEFAULT_SEM_ROOT, load_cached_dataset
 from slicest.losses import ZINB, dicr_loss
-from slicest.metrics import evaluate_partition
+from slicest.metrics import evaluate_partition, spatial_refine
 
 
 def set_deterministic(seed: int):
@@ -56,6 +56,7 @@ def run_seed(
     y: np.ndarray,
     epochs: int,
     out_dir: Path,
+    kmeans_n_init="auto",
 ):
     set_deterministic(seed)
     device = d.x.device
@@ -120,7 +121,7 @@ def run_seed(
             z_eval, _, _, gate_eval = model.encode(d.x, d.s, d.f, d.sem)
             live = z_eval.detach().cpu().numpy()
             pred = KMeans(
-                n_clusters=d.k, init="k-means++", n_init="auto", random_state=seed
+                n_clusters=d.k, init="k-means++", n_init=kmeans_n_init, random_state=seed
             ).fit_predict(live)
 
         metrics = evaluate_partition(y, pred, d.edges, d.k)
@@ -150,6 +151,14 @@ def run_seed(
                 flush=True,
             )
 
+    best_refined = None
+    if slice_cfg.refine_k > 0:
+        pred_ref = spatial_refine(
+            best_arrays["prediction"], d.coords, d.k, k_nn=slice_cfg.refine_k
+        )
+        best_refined = {"epoch": best["epoch"], **evaluate_partition(y, pred_ref, d.edges, d.k)}
+        best_arrays["prediction_refined"] = pred_ref.astype(np.int32)
+
     summary = {
         "model": "SliceST",
         "dataset": dataset,
@@ -158,6 +167,7 @@ def run_seed(
         "k": d.k,
         "n_spots": len(ids),
         "best": best,
+        "best_refined": best_refined,
         "trajectory": trajectory,
         "slice_cfg": dataclasses.asdict(slice_cfg),
         "debias_stats": debiaser.stats,
@@ -193,13 +203,41 @@ def parse_args():
         default="debias",
     )
     parser.add_argument("--no-llm", action="store_true", help="Disable LLM FiLM modulation.")
+    parser.add_argument(
+        "--sem-ctx-alpha",
+        type=float,
+        default=0.50,
+        help="1-hop spatial-context semantic denoising mix weight (0.0 disables).",
+    )
+    parser.add_argument(
+        "--refine-k",
+        type=int,
+        default=15,
+        help="Physical kNN size for post-hoc majority-vote refinement (0 disables).",
+    )
     parser.add_argument("--residual-mix", type=float, default=0.30)
     parser.add_argument("--debias-k", type=int, default=48)
+    parser.add_argument("--positive-weight", type=float, default=0.05)
+    parser.add_argument(
+        "--kmeans-n-init",
+        default="auto",
+        help="Number of KMeans centroid initializations ('auto' or integer).",
+    )
     return parser.parse_args()
+
+
+def _parse_kmeans_n_init(value: str):
+    if value == "auto":
+        return "auto"
+    n_init = int(value)
+    if n_init < 1:
+        raise ValueError(f"--kmeans-n-init must be >= 1, got {value!r}")
+    return n_init
 
 
 def main():
     args = parse_args()
+    kmeans_n_init = _parse_kmeans_n_init(args.kmeans_n_init)
     torch.use_deterministic_algorithms(True)
     torch.backends.cudnn.deterministic = True
     torch.backends.cudnn.benchmark = False
@@ -211,7 +249,10 @@ def main():
         use_debias=not args.no_debias,
         debias_mode="none" if args.no_debias else args.debias_mode,
         debias_k=args.debias_k,
+        positive_weight=args.positive_weight,
         use_llm=not args.no_llm,
+        sem_ctx_alpha=args.sem_ctx_alpha,
+        refine_k=args.refine_k,
     )
 
     with threadpool_limits(limits=1):
@@ -225,7 +266,18 @@ def main():
             epochs = dataset_cfg.epochs if args.epochs is None else args.epochs
             for seed in args.seeds:
                 out_dir = args.output / dataset / f"seed_{seed}"
-                run_seed(dataset, seed, dataset_cfg, slice_cfg, d, ids, y, epochs, out_dir)
+                run_seed(
+                    dataset,
+                    seed,
+                    dataset_cfg,
+                    slice_cfg,
+                    d,
+                    ids,
+                    y,
+                    epochs,
+                    out_dir,
+                    kmeans_n_init=kmeans_n_init,
+                )
 
 
 if __name__ == "__main__":

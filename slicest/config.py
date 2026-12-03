@@ -128,6 +128,8 @@ class SliceSTConfig:
     positive_weight: float = 0.05
 
     use_llm: bool = True
+    sem_ctx_alpha: float = 0.50
+    refine_k: int = 15
     ridge_lambda: float = 0.05
 
 
