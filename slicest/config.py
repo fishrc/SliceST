@@ -128,7 +128,23 @@ class SliceSTConfig:
     positive_weight: float = 0.05
 
     use_llm: bool = True
+    llm_mode: str = "fsm"
     sem_ctx_alpha: float = 0.50
+    use_sem_edge: bool = False
+    edge_view: str = "dual"
+    edge_sem_ctx_alpha: float = 0.50
+    edge_w_min: float = 0.40
+    edge_tau: float = 1.0
+    use_sem_gate: bool = False
+    sem_gate_gain: float = 0.30
+    use_sem_fgraph: bool = False
+    sem_fgraph_alpha: float = 0.30
+    sem_fgraph_k: int = 15
+    soft_debias_strength: float = 0.0
+    tri_attn_rank: int = 32
+    tri_attn_heads: int = 4
+    sem_align_weight: float = 0.0
+    prior_pos_weight: float = 0.05
     refine_k: int = 15
     ridge_lambda: float = 0.05
 

@@ -47,6 +47,13 @@ def dicr_loss(emb_spatial: torch.Tensor, emb_feature: torch.Tensor) -> torch.Ten
     return torch.diagonal(s_mat).add(-1.0).pow(2).mean() + _off_diagonal(s_mat).pow(2).mean()
 
 
+def semantic_relational_loss(emb: torch.Tensor, sem_sim: torch.Tensor) -> torch.Tensor:
+    """Align normalized latent cosine structure with frozen LLM semantic similarity."""
+    z_norm = F.normalize(emb, p=2, dim=1, eps=1e-8)
+    z_sim = torch.mm(z_norm, z_norm.t())
+    return F.mse_loss(z_sim, sem_sim)
+
+
 class NB:
     """Negative Binomial negative log-likelihood loss."""
 
