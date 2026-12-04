@@ -17,12 +17,13 @@
 
 ## 模型架构
 
-方法流程与公式对照图（与架构图模块一一对应）：
+模型架构图（v3.0 中英文矢量版）与方法公式对照图：
 
 | 文件 | 说明 |
 | :--- | :--- |
-| [doc/SliceST_architecture_zh.png](doc/SliceST_architecture_zh.png) | 模型架构图（中文） |
-| [doc/SliceST_method_formulas_zh.png](doc/SliceST_method_formulas_zh.png) | 方法流程与核心公式对照图（中文，另有 `.pdf` / `.svg`，源码 `doc/draw_method_formulas.py`） |
+| [doc/SliceST_Architecture_ZH.jpg](doc/SliceST_Architecture_ZH.jpg) / [PDF](doc/SliceST_Architecture_ZH.pdf) | 模型架构图（中文 v3.0，源码 [doc/draw_slicest.py](doc/draw_slicest.py)） |
+| [doc/SliceST_Architecture_EN.jpg](doc/SliceST_Architecture_EN.jpg) / [PDF](doc/SliceST_Architecture_EN.pdf) | 模型架构图（英文 v3.0） |
+| [doc/SliceST_method_formulas_zh.png](doc/SliceST_method_formulas_zh.png) / [PDF](doc/SliceST_method_formulas_zh.pdf) | 方法流程与核心公式对照图（中文，另有 `.svg`，源码 [doc/draw_method_formulas.py](doc/draw_method_formulas.py)） |
 
 ```mermaid
 flowchart LR
@@ -124,14 +125,11 @@ pip install -r requirements.txt   # PyTorch >= 2.1, scikit-learn >= 1.3
 
 ### 1. 运行最终版 SliceST
 
-注意：`train.py` 的默认 `--llm-mode` 是 `fsm`（旧版 FiLM），`--tri-attn-rank` 默认为 32；最终版需显式指定如下参数：
+`train.py` 与 `slicest/config.py` 已默认配置为最终版 SliceST（`--llm-mode tri_attn --tri-attn-rank 64 --tri-attn-heads 4 --sem-ctx-alpha 0.50 --refine-k 15`），直接运行即可：
 
 ```bash
-CUDA_VISIBLE_DEVICES=0 python train.py \
-  --dataset 151508 --seeds 100 101 102 \
-  --llm-mode tri_attn --tri-attn-rank 64 --tri-attn-heads 4 \
-  --sem-ctx-alpha 0.50 --refine-k 15 \
-  --output outputs/slicest
+CUDA_VISIBLE_DEVICES=0 OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 \
+python train.py --dataset 151508 --seeds 100 101 102 --output outputs/slicest
 ```
 
 输出位于 `outputs/slicest/<dataset>/seed_<seed>/`：

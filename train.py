@@ -242,8 +242,8 @@ def parse_args():
     parser.add_argument(
         "--llm-mode",
         choices=["fsm", "spectral", "tri_attn", "none"],
-        default="fsm",
-        help="How frozen LLM semantics guide SliceST: 'fsm', 'spectral', 'tri_attn', or 'none'.",
+        default="tri_attn",
+        help="How frozen LLM semantics guide SliceST: 'tri_attn' (final), 'fsm', 'spectral', or 'none'.",
     )
     parser.add_argument(
         "--sem-ctx-alpha",
@@ -272,7 +272,7 @@ def parse_args():
     parser.add_argument("--sem-fgraph-alpha", type=float, default=0.30)
     parser.add_argument("--sem-fgraph-k", type=int, default=15)
     parser.add_argument("--soft-debias-strength", type=float, default=0.0)
-    parser.add_argument("--tri-attn-rank", type=int, default=32)
+    parser.add_argument("--tri-attn-rank", type=int, default=64)
     parser.add_argument("--tri-attn-heads", type=int, default=4)
     parser.add_argument("--sem-align-weight", type=float, default=0.0)
     parser.add_argument("--cluster-prior-dir", type=Path, default=None)

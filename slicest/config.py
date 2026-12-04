@@ -128,7 +128,7 @@ class SliceSTConfig:
     positive_weight: float = 0.05
 
     use_llm: bool = True
-    llm_mode: str = "fsm"
+    llm_mode: str = "tri_attn"
     sem_ctx_alpha: float = 0.50
     use_sem_edge: bool = False
     edge_view: str = "dual"
@@ -141,7 +141,7 @@ class SliceSTConfig:
     sem_fgraph_alpha: float = 0.30
     sem_fgraph_k: int = 15
     soft_debias_strength: float = 0.0
-    tri_attn_rank: int = 32
+    tri_attn_rank: int = 64
     tri_attn_heads: int = 4
     sem_align_weight: float = 0.0
     prior_pos_weight: float = 0.05
