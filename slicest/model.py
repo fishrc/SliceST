@@ -52,30 +52,14 @@ class GCN(nn.Module):
         return self.gc2(x, adj)
 
 
-class LLMHead(nn.Module):
-    """Two-layer projection head mapping frozen LLM embeddings into latent space."""
-
-    def __init__(self, input_dim: int, output_dim: int, hidden_dim_ratio: float = 0.5):
-        super().__init__()
-        hidden_dim = max(1, int(input_dim * hidden_dim_ratio))
-        self.mlp = nn.Sequential(
-            nn.Linear(input_dim, hidden_dim),
-            nn.ReLU(),
-            nn.Linear(hidden_dim, output_dim),
-        )
-
-    def forward(self, x: torch.Tensor) -> torch.Tensor:
-        return self.mlp(x)
-
-
 class TriViewSemanticAttention(nn.Module):
-    """Compact low-rank bottleneck + deterministic 3-token cross-view attention replacing FiLM."""
+    """Compact low-rank bottleneck + deterministic 4-head 3-view self-attention with bounded gated residual."""
 
     def __init__(
         self,
         llm_dim: int,
         nhid2: int,
-        rank: int = 32,
+        rank: int = 64,
         num_heads: int = 4,
         dropout: float = 0.0,
     ):
@@ -109,7 +93,9 @@ class TriViewSemanticAttention(nn.Module):
     ) -> Tuple[torch.Tensor, torch.Tensor]:
         n = emb_spa.size(0)
         sem_tok = self.sem_proj(llm_in)
-        tokens = torch.stack((self.ln_spa(emb_spa), self.ln_feat(emb_feat), sem_tok), dim=1)  # (N, 3, D)
+        tokens = torch.stack(
+            (self.ln_spa(emb_spa), self.ln_feat(emb_feat), sem_tok), dim=1
+        )  # (N, 3, D)
 
         qkv = self.qkv(tokens).reshape(n, 3, 3, self.num_heads, self.head_dim)
         q = qkv[:, :, 0].permute(0, 2, 1, 3)  # (N, H, 3, Dh)
@@ -149,7 +135,7 @@ class ZINBDecoder(nn.Module):
 
 
 class SliceST(nn.Module):
-    """SliceST model: dual-graph GCN + node-adaptive spectral gate + LLM FiLM modulation."""
+    """SliceST: Dual-graph GCN + Node-Adaptive Bernstein Spectral Encoder + Gated Tri-View Attention."""
 
     def __init__(
         self,
@@ -166,41 +152,22 @@ class SliceST(nn.Module):
         self.SGCN = GCN(nfeat, nhid1, nhid2, dropout)
         self.FGCN = GCN(nfeat, nhid1, nhid2, dropout)
         self.ZINB = ZINBDecoder(nfeat, nhid1, nhid2)
-        self.dropout = dropout
-        self.llm_mode = "none" if not slice_cfg.use_llm else slice_cfg.llm_mode
-        self.use_llm = self.llm_mode != "none"
         self.sem_ctx_alpha = float(slice_cfg.sem_ctx_alpha)
 
-        if self.llm_mode == "fsm":
-            self.llm_head = LLMHead(llm_dim, nhid2)
-            mod_hidden = max(1, int(nhid2 * dataset_cfg.llm_modulation_ratio))
-            self.modulation_mlp = nn.Sequential(
-                nn.Linear(nhid2, mod_hidden),
-                nn.ReLU(),
-                nn.Dropout(dropout),
-                nn.Linear(mod_hidden, 4 * nhid2),
-            )
-        elif self.llm_mode == "tri_attn":
-            self.tri_attn = TriViewSemanticAttention(
-                llm_dim=llm_dim,
-                nhid2=nhid2,
-                rank=slice_cfg.tri_attn_rank,
-                num_heads=slice_cfg.tri_attn_heads,
-                dropout=dropout,
-            )
-
+        self.tri_attn = TriViewSemanticAttention(
+            llm_dim=llm_dim,
+            nhid2=nhid2,
+            rank=slice_cfg.tri_attn_rank,
+            num_heads=slice_cfg.tri_attn_heads,
+            dropout=dropout,
+        )
         self.MLP = nn.Sequential(
             nn.Linear(2 * nhid2, nhid1),
             nn.ReLU(),
             nn.Dropout(dropout),
             nn.Linear(nhid1, nhid2),
         )
-
-        self.spectral_layer = (
-            NodeAdaptiveBernsteinLayer(slice_cfg, seed=seed)
-            if slice_cfg.use_spectral
-            else None
-        )
+        self.spectral_layer = NodeAdaptiveBernsteinLayer(slice_cfg, seed=seed)
         self.last_view_attn: Optional[torch.Tensor] = None
 
     def encode(
@@ -209,46 +176,24 @@ class SliceST(nn.Module):
         s_adj: torch.Tensor,
         f_adj: torch.Tensor,
         llm_emb: torch.Tensor,
-        s_sem: Optional[torch.Tensor] = None,
-        sem_stats: Optional[torch.Tensor] = None,
-    ) -> Tuple[torch.Tensor, torch.Tensor, torch.Tensor, Optional[torch.Tensor]]:
-        """Encode spot features into latent representation z and branch embeddings."""
-        s_use = s_sem if s_sem is not None else s_adj
+    ) -> Tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
+        """Encode spot features into latent representation z, branch embeddings, and spectral gate."""
         h = F.dropout(
-            F.relu(self.SGCN.gc1(x, s_use)), self.SGCN.dropout, training=self.training
+            F.relu(self.SGCN.gc1(x, s_adj)), self.SGCN.dropout, training=self.training
         )
-        if self.spectral_layer is not None:
-            emb_spa, gate = self.spectral_layer(
-                h,
-                self.SGCN.gc2.weight,
-                self.SGCN.gc2.bias,
-                s_use,
-                sem_stats=sem_stats,
-            )
-        else:
-            emb_spa = self.SGCN.gc2(h, s_use)
-            gate = None
-
+        emb_spa, gate = self.spectral_layer(
+            h, self.SGCN.gc2.weight, self.SGCN.gc2.bias, s_adj
+        )
         emb_feat = self.FGCN(x, f_adj)
-        emb_combined = torch.cat((emb_spa, emb_feat), dim=1)
-        self.last_view_attn = None
 
-        if self.llm_mode in {"fsm", "tri_attn"}:
-            llm_in = (
-                (1.0 - self.sem_ctx_alpha) * llm_emb
-                + self.sem_ctx_alpha * torch.spmm(s_adj, llm_emb)
-                if self.sem_ctx_alpha > 0.0
-                else llm_emb
-            )
-            if self.llm_mode == "fsm":
-                sem = self.llm_head(llm_in)
-                alpha, beta = torch.chunk(self.modulation_mlp(sem), 2, dim=1)
-                emb = (1.0 + alpha) * emb_combined + beta
-            else:
-                emb, view_attn = self.tri_attn(emb_spa, emb_feat, llm_in)
-                self.last_view_attn = view_attn
-        else:
-            emb = emb_combined
+        llm_in = (
+            (1.0 - self.sem_ctx_alpha) * llm_emb
+            + self.sem_ctx_alpha * torch.spmm(s_adj, llm_emb)
+            if self.sem_ctx_alpha > 0.0
+            else llm_emb
+        )
+        emb, view_attn = self.tri_attn(emb_spa, emb_feat, llm_in)
+        self.last_view_attn = view_attn
 
         z = self.MLP(emb)
         return z, emb_spa, emb_feat, gate
@@ -259,11 +204,7 @@ class SliceST(nn.Module):
         s_adj: torch.Tensor,
         f_adj: torch.Tensor,
         llm_emb: torch.Tensor,
-        s_sem: Optional[torch.Tensor] = None,
-        sem_stats: Optional[torch.Tensor] = None,
     ):
-        z, emb_spa, emb_feat, gate = self.encode(
-            x, s_adj, f_adj, llm_emb, s_sem=s_sem, sem_stats=sem_stats
-        )
+        z, emb_spa, emb_feat, gate = self.encode(x, s_adj, f_adj, llm_emb)
         pi, disp, mean = self.ZINB(z)
         return z, pi, disp, mean, emb_spa, emb_feat, gate

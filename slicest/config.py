@@ -1,6 +1,6 @@
 """Dataset presets and model hyperparameters for SliceST."""
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import Tuple
 
 
@@ -19,7 +19,7 @@ SEMANTIC_FILENAMES = {
 
 @dataclass(frozen=True)
 class DatasetConfig:
-    """Per-dataset training and architecture hyperparameters matching SemST presets."""
+    """Per-dataset training and hidden-dimension presets."""
 
     name: str
     epochs: int
@@ -27,7 +27,6 @@ class DatasetConfig:
     weight_decay: float
     nhid1: int
     nhid2: int
-    llm_modulation_ratio: float
     dropout: float
     alpha: float
     gamma: float
@@ -43,7 +42,6 @@ PRESETS = {
         weight_decay=5e-4,
         nhid1=256,
         nhid2=128,
-        llm_modulation_ratio=1.2,
         dropout=0.0,
         alpha=1.0,
         gamma=0.1,
@@ -57,7 +55,6 @@ PRESETS = {
         weight_decay=5e-4,
         nhid1=256,
         nhid2=128,
-        llm_modulation_ratio=0.5,
         dropout=0.0,
         alpha=1.0,
         gamma=0.1,
@@ -71,7 +68,6 @@ PRESETS = {
         weight_decay=5e-4,
         nhid1=128,
         nhid2=64,
-        llm_modulation_ratio=0.5,
         dropout=0.0,
         alpha=1.0,
         gamma=0.1,
@@ -85,7 +81,6 @@ PRESETS = {
         weight_decay=5e-4,
         nhid1=256,
         nhid2=128,
-        llm_modulation_ratio=0.5,
         dropout=0.0,
         alpha=1.0,
         gamma=1.0,
@@ -99,7 +94,6 @@ PRESETS = {
         weight_decay=5e-4,
         nhid1=128,
         nhid2=64,
-        llm_modulation_ratio=0.5,
         dropout=0.0,
         alpha=1.0,
         gamma=1.0,
@@ -111,9 +105,9 @@ PRESETS = {
 
 @dataclass(frozen=True)
 class SliceSTConfig:
-    """Hyperparameters for the spectral filter bank and consensus debiaser."""
+    """Hyperparameters for the final SliceST architecture."""
 
-    use_spectral: bool = True
+    # Module 1: Node-Adaptive Bernstein Spectral Spatial Encoder
     residual_mix: float = 0.30
     gate_hidden: int = 12
     prior_logits: Tuple[float, float, float] = (0.4, -0.2, -0.8)
@@ -121,32 +115,18 @@ class SliceSTConfig:
     learned_logit_limit: float = 0.60
     uniform_floor: float = 0.05
 
-    use_debias: bool = True
-    debias_mode: str = "debias"
-    debias_k: int = 48
-    min_ring_distance: float = 3.0
-    positive_weight: float = 0.05
-
-    use_llm: bool = True
-    llm_mode: str = "tri_attn"
+    # Module 2: Semantic Denoising & Gated Tri-View Attention
     sem_ctx_alpha: float = 0.50
-    use_sem_edge: bool = False
-    edge_view: str = "dual"
-    edge_sem_ctx_alpha: float = 0.50
-    edge_w_min: float = 0.40
-    edge_tau: float = 1.0
-    use_sem_gate: bool = False
-    sem_gate_gain: float = 0.30
-    use_sem_fgraph: bool = False
-    sem_fgraph_alpha: float = 0.30
-    sem_fgraph_k: int = 15
-    soft_debias_strength: float = 0.0
     tri_attn_rank: int = 64
     tri_attn_heads: int = 4
-    sem_align_weight: float = 0.0
-    prior_pos_weight: float = 0.05
-    refine_k: int = 15
+
+    # Module 3: Dual-View Consensus Distant Debiasing
+    debias_k: int = 48
+    min_ring_distance: float = 3.0
+
+    # Loss & Spatial Refinement
     ridge_lambda: float = 0.05
+    refine_k: int = 15
 
 
 def get_dataset_config(dataset: str) -> DatasetConfig:

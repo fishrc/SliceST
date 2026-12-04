@@ -47,13 +47,6 @@ def dicr_loss(emb_spatial: torch.Tensor, emb_feature: torch.Tensor) -> torch.Ten
     return torch.diagonal(s_mat).add(-1.0).pow(2).mean() + _off_diagonal(s_mat).pow(2).mean()
 
 
-def semantic_relational_loss(emb: torch.Tensor, sem_sim: torch.Tensor) -> torch.Tensor:
-    """Align normalized latent cosine structure with frozen LLM semantic similarity."""
-    z_norm = F.normalize(emb, p=2, dim=1, eps=1e-8)
-    z_sim = torch.mm(z_norm, z_norm.t())
-    return F.mse_loss(z_sim, sem_sim)
-
-
 class NB:
     """Negative Binomial negative log-likelihood loss."""
 
@@ -64,7 +57,9 @@ class NB:
 
     def loss(self, y_true: torch.Tensor, y_pred: torch.Tensor, mean: bool = True) -> torch.Tensor:
         y_pred = y_pred * self.scale_factor
-        theta = torch.minimum(self.theta, torch.tensor(1e6, device=self.theta.device, dtype=self.theta.dtype))
+        theta = torch.minimum(
+            self.theta, torch.tensor(1e6, device=self.theta.device, dtype=self.theta.dtype)
+        )
         t1 = (
             torch.lgamma(theta + self.eps)
             + torch.lgamma(y_true + 1.0)
@@ -87,7 +82,9 @@ class ZINB(NB):
 
     def loss(self, y_true: torch.Tensor, y_pred: torch.Tensor, mean: bool = True) -> torch.Tensor:
         eps = self.eps
-        theta = torch.minimum(self.theta, torch.tensor(1e6, device=self.theta.device, dtype=self.theta.dtype))
+        theta = torch.minimum(
+            self.theta, torch.tensor(1e6, device=self.theta.device, dtype=self.theta.dtype)
+        )
         nb_case = super().loss(y_true, y_pred, mean=False) - torch.log(1.0 - self.pi + eps)
         y_pred_scaled = y_pred * self.scale_factor
         zero_nb = torch.pow(theta / (theta + y_pred_scaled + eps), theta)

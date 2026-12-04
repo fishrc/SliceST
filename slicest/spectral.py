@@ -1,7 +1,5 @@
 """Node-adaptive 2nd-order Bernstein multi-band spectral graph filtering."""
 
-from typing import Optional
-
 import torch
 from torch import nn
 from torch.nn import functional as F
@@ -14,19 +12,16 @@ class NodeAdaptiveBernsteinLayer(nn.Module):
 
     Decomposes projected features X0 = hW using a 2nd-order Bernstein basis over
     T = (I - S)/2 into low-pass (B0), band-pass (B1), and high-pass (B2) responses,
-    then predicts per-node mixing weights with DC-gain calibration.
+    then predicts per-node mixing weights with unit DC-gain calibration.
     """
 
     def __init__(self, config: SliceSTConfig, seed: int = 100):
         super().__init__()
         self.cfg = config
-        self.use_sem_gate = bool(config.use_sem_gate)
-        gate_in_dim = 9 if self.use_sem_gate else 6
-        # Isolate gate initialization RNG so baseline weights/dropout stay aligned in ablations.
         with torch.random.fork_rng(devices=[]):
             torch.random.default_generator.manual_seed(seed)
             self.gate_mlp = nn.Sequential(
-                nn.Linear(gate_in_dim, config.gate_hidden),
+                nn.Linear(6, config.gate_hidden),
                 nn.Tanh(),
                 nn.Linear(config.gate_hidden, 3),
             )
@@ -41,7 +36,6 @@ class NodeAdaptiveBernsteinLayer(nn.Module):
         original: torch.Tensor,
         once: torch.Tensor,
         twice: torch.Tensor,
-        sem_stats: Optional[torch.Tensor] = None,
     ):
         """Compute per-node spectral weights and DC-calibrated filtered representation."""
         bands = torch.stack(
@@ -57,23 +51,14 @@ class NodeAdaptiveBernsteinLayer(nn.Module):
         alignment = F.cosine_similarity(bands, original[:, None], dim=2, eps=1e-6)
         stats = torch.cat((fractions, alignment), dim=1)
 
-        # Self-driven high-frequency bias prevents collapse to uniform low-pass before training.
+        # Self-driven high-frequency bias prevents collapse to uniform low-pass.
         hf = fractions[:, 1:].sum(dim=1)
         energy_logits = torch.stack((-hf, torch.zeros_like(hf), hf), dim=1)
-
-        if self.use_sem_gate and sem_stats is not None:
-            gate_in = torch.cat((stats, sem_stats), dim=1)
-            sb = torch.tanh(0.5 * (sem_stats[:, 0] + sem_stats[:, 1]))
-            sem_logits = torch.stack((-sb, torch.zeros_like(sb), sb), dim=1)
-        else:
-            gate_in = stats
-            sem_logits = 0.0
 
         logits = (
             self.prior
             + self.cfg.local_energy_gain * energy_logits
-            + self.cfg.sem_gate_gain * sem_logits
-            + self.cfg.learned_logit_limit * torch.tanh(self.gate_mlp(gate_in))
+            + self.cfg.learned_logit_limit * torch.tanh(self.gate_mlp(stats))
         )
         gate = torch.softmax(logits, dim=1)
         floor = self.cfg.uniform_floor
@@ -89,13 +74,12 @@ class NodeAdaptiveBernsteinLayer(nn.Module):
         weight: torch.Tensor,
         bias: torch.Tensor,
         s_adj: torch.Tensor,
-        sem_stats: Optional[torch.Tensor] = None,
     ):
         """Aggregate projected hidden features with residual adaptive spectral filtering."""
         original = h @ weight
         once = torch.sparse.mm(s_adj, original)
         twice = torch.sparse.mm(s_adj, once)
-        spectral, gate = self.filter_bands(original, once, twice, sem_stats=sem_stats)
+        spectral, gate = self.filter_bands(original, once, twice)
         mixed = torch.lerp(once, spectral, self.cfg.residual_mix)
         out = mixed if bias is None else mixed + bias
         return out, gate
