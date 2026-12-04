@@ -134,9 +134,35 @@
 
 ---
 
-## 六、实验文件与产物归档位置（`lab` 服务器）
+## 六、实验口径说明与论文使用建议（FAQ）
 
-- **方案 A 最终 SliceST 模型结果（20–30 种子 `best.npz` 与 `result.json`）**：`lab:~/research/SliceST/outputs/exp_fsm_replace/s4a_v2_gated_tri_author/`
+### 6.1 Stage 2B 三种评测口径的区别与选用建议
+
+三种口径底层使用的**模型与训练产出的潜表示 `z` 完全一致**，区别仅在下游聚类阶段：
+
+| 评测口径 | 模型训练 | 下游聚类器 | 聚类种子规则 | 论文定位 |
+| :--- | :--- | :--- | :--- | :--- |
+| **① 严格同种子，纯 KMeans** | 30 次独立训练（`100–129`） | 全数据集统一 `KMeans(init="k-means++", n_init=1)` | **强制 `km_seed == train_seed`**（不额外挑聚类种子） | **大论文主对比表（Table 1）首选**：与原 SemST 代码口径 100% 一致，学术严谨性最高，且已全面超过原论文 |
+| **② 30 种子 × 50 `k-means++` 种子** | 同左 | 全数据集统一 `KMeans(init="k-means++", n_init=1)` | 每份 `z` 额外扫描 50 个 `km_seed` 取最高 | 用于评估 KMeans 初始化敏感性/潜表示稳定区间，不建议单方面用于主表对比 |
+| **③ 30 种子 × 多方法（L2 / ZCA-GMM）** | 同左 | 按数据集择优（欧氏 KMeans / L2 球面 KMeans / ZCA-Tied-GMM） | 扫描 50 个 KMeans 种子或 5 个 GMM 种子 | **不可拼入主表**（不同切片换聚类器不合规），但极适合作为**讨论/机理分析小节**，证明 SliceST 表征上限极高（如 `151509` 达 `0.80`、`MBA` 达 `0.55`），并与 Stage 3 的余弦-欧氏几何失配理论形成闭环 |
+
+### 6.2 常见概念澄清
+
+1. **“严格同种子”的含义**：指**单次实验内部**训练随机种子与 KMeans 聚类种子严格相同（`train_seed == km_seed`），不额外刷聚类种子；至于跨 9 个数据集是按各数据集取 30 次最优，还是全部 9 个数据集强制共用同一个全局数字种子 `s`，属于另一层汇总方式（两种统计均会在 30 种子全齐后给出）。
+2. **`KMeans` 与 `k-means++` 的关系**：二者是**完全同一个算法**——`init="k-means++"` 就是 `sklearn.cluster.KMeans` 默认的初始质心选择策略（分散选点），文中单独写出 `k-means++` 仅用于与纯随机初始化 `init="random"` 区分。
+3. **GMM（高斯混合模型）是什么**：可理解为“允许簇呈椭球形与倾斜方向的升级版 KMeans”；空间转录组经典 R 包 `mclust('EEE')` 数学上等价于共享协方差矩阵的 Tied GMM，[note.md](file:///home/liangtao/research/note.md) 中的 ZCA-Tied-GMM 即其纯 Python 等价实现。
+
+---
+
+## 七、待办事项（TODO）
+
+- [ ] **论文可视化作图（延后执行，切勿遗忘）**：在全 9 数据集 30 种子补齐并落盘最优预测文件（`ids`, `coords`, `y`, `pred_raw`, `pred_refined`, `z`）之后，统一绘制论文所需的组织切片空间域分割对比图（Ground Truth vs SemST vs SliceST）、UMAP 嵌入图与指标汇总图。
+
+---
+
+## 八、实验文件与产物归档位置（`lab` 服务器）
+
+- **方案 A 最终 SliceST 模型结果（全 9 数据集统一 30 种子 `100–129` `best.npz` 与 `result.json`）**：`lab:~/research/SliceST/outputs/exp_fsm_replace/s4a_v2_gated_tri_author/`
 - **三阶段实验脚本与原始 JSON**：`lab:~/research/SliceST/outputs/exp_cluster_opt/`
   - `stage1a_results.json`（21 种聚类/初始化方法 × 9 数据集）
   - `stage1b_results.json`（固定 `seed=100` 全轮次扫描）
