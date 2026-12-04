@@ -5,17 +5,19 @@
 借助冻结大语言模型（`Qwen3-4B`）为基因符号注入生物医学先验，SliceST 同时解决空间图学习中的三个底层瓶颈：
 
 1. **近处保边：节点自适应多频带谱滤波（`NodeAdaptiveBernsteinLayer`）**
-   用二阶 Bernstein 多项式将空间图信号无损拆解为低通（$B_0$）、带通（$B_1$）与高通（$B_2$）三个频带，结合先验、局部高频能量自驱动与轻量门控网络，让每个 spot 自适应决定“去噪”与“保边”的比例，并做单位直流增益校准。
+   用二阶 Bernstein 多项式将空间图信号无损拆解为低通（$`B_0`$）、带通（$`B_1`$）与高通（$`B_2`$）三个频带，结合先验、局部高频能量自驱动与轻量门控网络，让每个 spot 自适应决定“去噪”与“保边”的比例，并做单位直流增益校准。
 2. **跨模态融合：低秩门控三视图注意力（`TriViewSemanticAttention`）**
-   对冻结语义做 1 跳空间去噪（$\alpha_{\text{ctx}}=0.5$）与低秩瓶颈（$r=64$）投影，与空间、表达两视图构成长度为 3 的 Token 序列，经 4 头自注意力显式交互，再以有界门控残差融合。相比 FiLM 调制头削减约 **88%** LLM 融合参数量，且 $3\times 3$ 视图注意力可解释。
+   对冻结语义做 1 跳空间去噪（$`\alpha_{\mathrm{ctx}} = 0.5`$）与低秩瓶颈（$`r = 64`$）投影，与空间、表达两视图构成长度为 3 的 Token 序列，经 4 头自注意力显式交互，再以有界门控残差融合。相比 FiLM 调制头削减约 **88%** LLM 融合参数量，且 $`3 \times 3`$ 视图注意力可解释。
 3. **远处去偏：双视图共识远端假负去偏（`ConsensusDebiaser`）**
-   在基因表达 PCA 与 LLM 语义 PCA 两个视图中同时寻找 $k=48$ 双向互近邻、且物理距离超过 $3\,d_{\text{ring}}$ 的远端同类对，将其从空间对比损失的负样本排斥掩码中剔除（零额外参数）。
+   在基因表达 PCA 与 LLM 语义 PCA 两个视图中同时寻找 $`k = 48`$ 双向互近邻、且物理距离超过 $`3\,d_{\mathrm{ring}}`$ 的远端同类对，将其从空间对比损失的负样本排斥掩码中剔除（零额外参数）。
 
 > 语义来源：SemST 官方提取的 `Qwen/Qwen3-4B-Thinking-2507` 2560 维 spot 级嵌入，训练全程冻结。
 
 ---
 
 ## 模型架构与公式对照图
+
+![SliceST 模型架构图](doc/SliceST_Architecture_ZH.jpg)
 
 | 文件 | 说明 |
 | :--- | :--- |
@@ -27,12 +29,31 @@
 
 ## 方法流程详述
 
-1. **多模态输入与构图**：输入基因表达矩阵 $X$、空间坐标 $(x_i,y_i)$ 与冻结 `Qwen3-4B` 离线语义 $H_{\text{llm}} \in \mathbb{R}^{N\times 2560}$，构建加自环并经行归一化的空间邻接图 $\tilde{A}_{\text{spa}}$ 与表达特征图 $\tilde{A}_{\text{fea}}$。
-2. **语义邻域去噪与低秩瓶颈**：$\tilde{H}_{\text{llm}} = (1-\alpha_{\text{ctx}})H_{\text{llm}} + \alpha_{\text{ctx}}\tilde{A}_{\text{spa}}H_{\text{llm}}$（$\alpha_{\text{ctx}}=0.5$），再经 $2560 \to 64 \to d$ 低秩瓶颈映射为语义 Token $H_{\text{sem}}$。
-3. **双图特征编码**：表达图分支经两层 GCN 输出 $H_{\text{fea}}$；空间分支在第一层空间投影后，经二阶 Bernstein 三频带拆解、节点自适应门控与单位直流增益校准（与 1 跳响应按 $\rho=0.30$ 残差混合）输出 $H_{\text{spa}}$。
-4. **低秩门控三视图注意力融合**：对 $T_i = [\text{LN}(H_{\text{spa},i}),\ \text{LN}(H_{\text{fea},i}),\ H_{\text{sem},i}]$ 执行 4 头视图自注意力，投影拆分为门控项 $G$ 与偏移项 $V$，按 $Z_{\text{fused}} = Z_{\text{gcn}} \odot (1 + 0.5\tanh G) + V$ 融合并经融合 MLP 输出最终潜表示 $Z_{\text{final}}$。
-5. **联合训练目标**：$\mathcal{L} = \mathcal{L}_{\text{ZINB}} + \lambda_1 \mathcal{L}_{\text{spa}}^{\text{debias}} + \lambda_2 \mathcal{L}_{\text{DICR}}$。
-6. **推理与空间精修**：对 $Z_{\text{final}}$ 执行 K-means 聚类，再以 $k=15$ 物理近邻唯一众数投票（平票保留原标签）输出最终空间域划分。
+1. **多模态输入与构图**：输入基因表达矩阵 $`X`$、空间坐标 $`(x_i, y_i)`$ 与冻结 `Qwen3-4B` 离线语义 $`H_{\mathrm{llm}} \in \mathbb{R}^{N \times 2560}`$，构建加自环并经行归一化的空间邻接图 $`\tilde{A}_{\mathrm{spa}}`$ 与表达特征图 $`\tilde{A}_{\mathrm{fea}}`$。
+
+2. **语义邻域去噪与低秩瓶颈**（$`\alpha_{\mathrm{ctx}} = 0.5`$，低秩 $`r = 64`$）：
+
+$$
+\tilde{H}_{\mathrm{llm}} = (1 - \alpha_{\mathrm{ctx}}) H_{\mathrm{llm}} + \alpha_{\mathrm{ctx}} \tilde{A}_{\mathrm{spa}} H_{\mathrm{llm}}
+$$
+
+再经 $`2560 \to 64 \to d`$ 低秩瓶颈映射为语义 Token $`H_{\mathrm{sem}}`$。
+
+3. **双图特征编码**：表达图分支经两层 GCN 输出 $`H_{\mathrm{fea}}`$；空间分支在第一层空间投影后，经二阶 Bernstein 三频带拆解、节点自适应门控与单位直流增益校准（与 1 跳响应按 $`\rho = 0.30`$ 残差混合）输出 $`H_{\mathrm{spa}}`$。
+
+4. **低秩门控三视图注意力融合**：构造三视图序列并经 4 头视图自注意力交互，投影拆分为门控项 $`G`$ 与偏移项 $`V`$，再做有界门控残差更新并经融合 MLP 输出最终潜表示 $`Z_{\mathrm{final}}`$：
+
+$$
+T_i = \big[\mathrm{LN}(H_{\mathrm{spa}, i}),\; \mathrm{LN}(H_{\mathrm{fea}, i}),\; H_{\mathrm{sem}, i}\big], \qquad Z_{\mathrm{fused}} = Z_{\mathrm{gcn}} \odot \big(1 + 0.5\tanh(G)\big) + V
+$$
+
+5. **联合训练目标**：
+
+$$
+\mathcal{L} = \mathcal{L}_{\mathrm{ZINB}} + \lambda_1 \mathcal{L}_{\mathrm{spa}}^{\mathrm{debias}} + \lambda_2 \mathcal{L}_{\mathrm{DICR}}
+$$
+
+6. **推理与空间精修**：对 $`Z_{\mathrm{final}}`$ 执行 K-means 聚类，再以 $`k = 15`$ 物理近邻唯一众数投票（平票保留原标签）输出最终空间域划分。
 
 ---
 
