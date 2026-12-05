@@ -498,9 +498,9 @@ def build_slicest_figure(lang="en", out_prefix="SliceST_Architecture_EN"):
     arrow(ax, 27.6, 63.2, 32.3, 63.2, color=PAL["fea_stroke"], lw=2.0)
 
     rbox(ax, 32.5, 57.2, 17.6, 12.0, fc="#FFFFFF", ec=PAL["fea_stroke"], lw=1.35, ls="--", pad=0.38, z=3)
-    draw_graph_icon(ax, 36.8, 63.2, 3.1, node_fc="#93C5FD", node_ec=PAL["fea_stroke"], z=4)
+    draw_graph_icon(ax, 36.8, 63.2, 3.1, node_fc="#93C5FD", node_ec=PAL["fea_stroke"], self_loops=True, z=4)
     txt(ax, 44.8, 63.2,
-        "特征图\n" + r"$A_{\mathrm{fea}}$" if is_zh else "Feature\n" + r"$A_{\mathrm{fea}}$",
+        "特征图\n" + r"$\tilde{A}_{\mathrm{fea}}$" if is_zh else "Feature\n" + r"$\tilde{A}_{\mathrm{fea}}$",
         fs=11.0, bold=True, is_zh=is_zh, color=PAL["fea_dark"], linespacing=1.15, z=5)
 
     arrow(ax, 50.3, 63.2, 54.0, 63.2, color=PAL["fea_stroke"], lw=1.85)
@@ -914,19 +914,31 @@ def build_slicest_figure(lang="en", out_prefix="SliceST_Architecture_EN"):
          fc="#EDE9FE", ec=PAL["llm_stroke"], tc=PAL["llm_dark"],
          fs=9.6 if is_zh else 9.4, bold=True, is_zh=is_zh, lw=1.15, z=7)
 
-    # Export PDF, SVG, and High-Res PNG
+    # Export PDF, SVG, High-Res PNG, and lightweight JPG preview
     pdf_path = f"{out_prefix}.pdf"
     svg_path = f"{out_prefix}.svg"
     png_path = f"{out_prefix}.png"
+    jpg_path = f"{out_prefix}.jpg"
     fig.savefig(pdf_path, format="pdf", bbox_inches="tight", pad_inches=0.08)
     fig.savefig(svg_path, format="svg", bbox_inches="tight", pad_inches=0.08)
     fig.savefig(png_path, format="png", dpi=340, bbox_inches="tight", pad_inches=0.08)
     plt.close(fig)
-    print(f"Saved v3.0: {png_path}, {pdf_path}, {svg_path}")
+    try:
+        from PIL import Image
+        with Image.open(png_path) as im:
+            rgb = im.convert("RGB")
+            max_w = 1600
+            if rgb.width > max_w:
+                new_h = int(round(rgb.height * max_w / rgb.width))
+                rgb = rgb.resize((max_w, new_h), Image.Resampling.LANCZOS)
+            rgb.save(jpg_path, format="JPEG", quality=90, optimize=True)
+    except ImportError:
+        jpg_path = None
+    print(f"Saved v3.1: {png_path}, {pdf_path}, {svg_path}" + (f", {jpg_path}" if jpg_path else ""))
 
 
 if __name__ == "__main__":
-    out_dir = "/Users/fish/.gemini/antigravity/scratch/slicest-architecture"
+    out_dir = os.path.dirname(os.path.abspath(__file__))
     os.makedirs(out_dir, exist_ok=True)
     build_slicest_figure("en", os.path.join(out_dir, "SliceST_Architecture_EN"))
     build_slicest_figure("zh", os.path.join(out_dir, "SliceST_Architecture_ZH"))
