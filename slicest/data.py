@@ -66,6 +66,14 @@ def load_cached_dataset(
     sem = np.load(sem_path, allow_pickle=False)
 
     with np.load(folder / "features.npz", allow_pickle=False) as packet:
+        sp = packet["sp"]
+        if sem_path.resolve().parent != DEFAULT_SEM_ROOT.resolve():
+            from sklearn.decomposition import PCA
+
+            n_comp = min(sp.shape[1], sem.shape[0], sem.shape[1])
+            sp = PCA(n_components=n_comp, random_state=0).fit_transform(
+                np.asarray(sem, dtype=np.float32)
+            ).astype(np.float32)
         data = SimpleNamespace(
             x=torch.as_tensor(packet["x"], dtype=torch.float32, device=device),
             sem=torch.as_tensor(sem, dtype=torch.float32, device=device),
@@ -76,7 +84,7 @@ def load_cached_dataset(
             coords=packet["coords"],
             edges=packet["edges"],
             xp=packet["xp"],
-            sp=packet["sp"],
+            sp=sp,
         )
         ids = np.asarray(packet["ids"], dtype=str)
         y = np.asarray(packet["y"])
