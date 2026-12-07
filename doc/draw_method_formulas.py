@@ -289,18 +289,29 @@ def main():
         fontsize=9.2, color=C_TEXT, va="center", ha="center", zorder=5,
     )
 
-    # C4: Gate scores and weights, followed by the labeled output vector.
+    # C4: Gate scores (with clean sub-labels under each term) and weights, followed by labeled output vector.
     fbox(ax, ax_c + 1.0, ay_c + 4.75, aw_c - 2.0, 5.75 + weight_row, fc=soft_c, ec="#FECACA", lw=0.95)
     step_label(ax, ax_c + 1.60, ay_c + 9.75 + weight_row, ax_c + aw_c - 1.60, "C4", "节点自适应频带门控", PAL["red"][0], r"$\ell_i$ 为频带分数 · $g_i$ 为混合权重")
+
+    score_y = ay_c + 8.42 + weight_row
+    ax.text(ax_c + 2.0, score_y, r"$\ell_i =$", fontsize=10.6, color=C_TEXT, va="center", ha="left", zorder=5)
+    ax.text(ax_c + 7.15, score_y, r"$+$", fontsize=10.6, color=C_TEXT, va="center", ha="center", zorder=5)
+    ax.text(ax_c + 15.15, score_y, r"$+$", fontsize=10.6, color=C_TEXT, va="center", ha="center", zorder=5)
+
+    l_terms = [
+        (5.40, r"$\pi_0$", "固定先验"),
+        (11.15, r"$\eta\,[-h_i,\,0,\,h_i]$", "局部高频自驱动"),
+        (20.65, r"$\kappa\,\tanh\!\left(\mathrm{MLP}_{\mathrm{gate}}(s_i)\right)$", "轻量 MLP 微调"),
+    ]
+    for cx_off, expr, desc in l_terms:
+        cx = ax_c + cx_off
+        ax.text(cx, score_y, expr, fontsize=10.6, color=C_TEXT, va="center", ha="center", zorder=5)
+        ax.text(cx, score_y - 0.62, desc, fontproperties=FONT_REG, fontsize=7.5, color=C_SUB, va="center", ha="center", zorder=5)
+
     ax.text(
-        ax_c + 2.0, ay_c + 8.20 + weight_row,
-        r"$\ell_i = \pi_0 + \eta\,[-h_i,\,0,\,h_i] + \kappa\,\tanh\!\left(\mathrm{MLP}_{\mathrm{gate}}(s_i)\right)$",
-        fontsize=10.8, color=C_TEXT, va="center", ha="left", zorder=5,
-    )
-    ax.text(
-        ax_c + 2.0, ay_c + 6.32 + weight_row,
+        ax_c + 2.0, ay_c + 6.08 + weight_row,
         r"$g_i = (1-\varepsilon)\,\mathrm{softmax}(\ell_i) + \frac{\varepsilon}{3}\mathbf{1}$",
-        fontsize=10.8, color=C_TEXT, va="center", ha="left", zorder=5,
+        fontsize=10.6, color=C_TEXT, va="center", ha="left", zorder=5,
     )
 
     # Right: Clean white parameter & symbol definition card (4 labeled rows)
@@ -327,16 +338,7 @@ def main():
     for index, band in enumerate(("低频", "中频", "高频")):
         x = ax_c + 24.0 + 4.4 * index
         ax.text(x, vector_y, rf"$g_{{i,{index}}}$", fontsize=11.2, color=C_TEXT, va="center", ha="center", zorder=5)
-        ax.add_patch(PathPatch(
-            PlotPath(
-                [(x + dx, ay_c + 5.57 + dy) for dx, dy in
-                 [(-1.25, 0), (-1.1, -0.27), (-0.25, -0.02), (0, -0.22),
-                  (0.25, -0.02), (1.1, -0.27), (1.25, 0)]],
-                [PlotPath.MOVETO] + [PlotPath.CURVE4] * 6,
-            ),
-            facecolor="none", edgecolor="#BA7272", linewidth=0.75, zorder=5,
-        ))
-        ax.text(x, ay_c + 5.13, band + rf" $B_{index}$", fontproperties=FONT_REG, fontsize=7.5, color=C_SUB, va="center", ha="center", zorder=5)
+        ax.text(x, vector_y - 0.62, band + rf" $B_{index}$", fontproperties=FONT_REG, fontsize=7.5, color=C_SUB, va="center", ha="center", zorder=5)
     ax.text(ax_c + 38.0, vector_y, r"$g_{i,0}+g_{i,1}+g_{i,2}=1$", fontsize=10.5, color=C_SUB, va="center", ha="left", zorder=5)
 
     # C5: DC Calibration + 1-hop Residual

@@ -6,4 +6,6 @@ __pycache__/
 outputs/
 sem_cache/
 doc/fonts/
+*.svg
+*.pdf
 .DS_Store
