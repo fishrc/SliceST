@@ -679,11 +679,11 @@ def build_slicest_figure(lang="en", out_prefix="SliceST_Architecture_EN"):
     txt(ax, 148.95, 76.3, r"$3 \times 3\; A_{\mathrm{view}} \rightarrow T_{\mathrm{attn}}$",
         fs=10.5, bold=True, color=PAL["fus_dark"], z=5)
 
-    # Middle Split Pill: Shift V [Rev #5]
+    # Middle Split Pill: Flatten & Project -> (Gate G, Shift V)
     arrow(ax, 148.95, 74.6, 148.95, 72.5, color=PAL["fus_stroke"], lw=1.75, ms=10, z=5)
-    pill(ax, 119.5, 68.5, 41.5, 3.8,
-         r"拼接投影拆分 $\rightarrow$ (门控 $G$, 增量 $V$)" if is_zh else r"Linear Split $T_{\mathrm{attn}} \rightarrow$ (Gate $G$, Shift $V$)",
-         fc="#FEF3C7", ec=PAL["fus_stroke"], tc=PAL["fus_dark"], fs=10.6, bold=True, is_zh=is_zh, z=5)
+    pill(ax, 118.5, 68.5, 43.5, 3.8,
+         r"展平投影拆分 $\rightarrow$ (门控 $G$, 偏移 $V$)" if is_zh else r"Flatten & Project $T_{\mathrm{attn}} \rightarrow$ (Gate $G$, Shift $V$)",
+         fc="#FEF3C7", ec=PAL["fus_stroke"], tc=PAL["fus_dark"], fs=10.6 if is_zh else 9.8, bold=True, is_zh=is_zh, z=5)
 
     # --- D3: Baseline Z_gcn + Bounded Gated Residual + Fusion MLP (2d->d) + Z_final [Rev #5] ---
     rbox(ax, 106.2, 45.8, 10.8, 20.6, fc="#FFFFFF", ec="#64748B", lw=1.3, pad=0.35, z=3)
