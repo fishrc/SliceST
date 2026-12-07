@@ -39,7 +39,20 @@ $$
 
 再经 $`2560 \to 64 \to d`$ 低秩瓶颈映射为语义 Token $`H_{\mathrm{sem}}`$。
 
-3. **双图特征编码**：表达图分支经两层 GCN 输出 $`H_{\mathrm{fea}}`$；空间分支在第一层空间投影后，经二阶 Bernstein 三频带拆解、节点自适应门控与单位直流增益校准（与 1 跳响应按 $`\rho = 0.30`$ 残差混合）输出 $`H_{\mathrm{spa}}`$。
+3. **双图特征编码**：表达图分支经两层 GCN 输出 $`H_{\mathrm{fea}}`$；空间分支在第一层空间投影得到 $`X_0`$ 后，记 $`S = \tilde{A}_{\mathrm{spa}}`$、$`X_1 = S X_0`$、$`X_2 = S X_1`$，对 $`X_0`$ 连续做两遍「平滑 $`P = (X_0+X_1)/2`$ / 细节 $`Q = (X_0-X_1)/2`$」拆分，即得到二阶 Bernstein 三频带：
+
+$$
+B_0 = \frac{P + SP}{2} = \frac{X_0 + 2X_1 + X_2}{4}, \qquad
+B_1 = \frac{P - SP}{2} + \frac{Q + SQ}{2} = \frac{X_0 - X_2}{2}, \qquad
+B_2 = \frac{Q - SQ}{2} = \frac{X_0 - 2X_1 + X_2}{4}
+$$
+
+随后对每个 spot 提取 6 维局部统计 $`s_i = [f_{i,0}, f_{i,1}, f_{i,2},\; a_{i,0}, a_{i,1}, a_{i,2}]`$（其中 $`f_{i,m}`$ 为三频带均方根强度占比，$`a_{i,m} = \cos(B_{m,i}, X_{0,i})`$ 为与原始特征的方向对齐度，中高频总占比 $`h_i = f_{i,1} + f_{i,2}`$），经节点自适应门控（$`\pi_0=(0.4,-0.2,-0.8)`$、$`\eta=0.5`$、$`\kappa=0.6`$、$`\varepsilon=0.05`$）与单位直流增益校准（与 1 跳响应按 $`\rho = 0.30`$ 残差混合）输出 $`H_{\mathrm{spa}}`$：
+
+$$
+g_i = (1 - \varepsilon)\,\mathrm{softmax}\!\left(\pi_0 + \eta\,[-h_i,\, 0,\, h_i] + \kappa\,\tanh(\mathrm{MLP}_{\mathrm{gate}}(s_i))\right) + \frac{\varepsilon}{3}\,\mathbf{1}, \qquad
+H_{\mathrm{spec}, i} = \frac{1}{g_{i,0}}\sum_{m=0}^{2} g_{i,m} B_{m,i}
+$$
 
 4. **低秩门控三视图注意力融合**：构造三视图序列并经 4 头视图自注意力交互，投影拆分为门控项 $`G`$ 与偏移项 $`V`$，再做有界门控残差更新并经融合 MLP 输出最终潜表示 $`Z_{\mathrm{final}}`$：
 
