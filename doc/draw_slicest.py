@@ -473,8 +473,9 @@ def build_slicest_figure(lang="en", out_prefix="SliceST_Architecture_EN"):
                          closed=True, facecolor="#C4B5FD", edgecolor=PAL["llm_stroke"], lw=1.0, zorder=4))
     ax.add_patch(Rectangle((83.4, 85.2), 4.2, 4.0, facecolor="#6842EF", edgecolor="#3F2099", lw=1.0, zorder=5))
     txt(ax, 85.5, 87.2, "r=64", fs=9.6, bold=True, color="#FFFFFF", z=6)
-    txt(ax, 85.5, 80.8, "Bottleneck" if not is_zh else "压缩投影",
-        fs=10.0, bold=False, is_zh=is_zh, color="#475569", z=4)
+    projection_label = "投影 + " if is_zh else "Proj. + "
+    txt(ax, 85.5, 80.8, projection_label + r"$\mathrm{LN}_{\mathrm{sem}}$",
+        fs=9.6, is_zh=is_zh, color="#475569", z=4)
 
     arrow(ax, 91.5, 88.4, 93.6, 88.4, color=PAL["llm_stroke"], lw=1.8)
 
@@ -625,44 +626,52 @@ def build_slicest_figure(lang="en", out_prefix="SliceST_Architecture_EN"):
         fs=11.4, bold=True, is_zh=is_zh, color=PAL["fus_dark"], z=4)
 
     tok_bars = [
-        (88.7, r"LLM: $H_{\mathrm{sem},i}$", "#EDE9FE", PAL["llm_stroke"], PAL["llm_dark"]),
-        (82.8, r"Fea: $\mathrm{LN}(H_{\mathrm{fea},i})$", "#E0F2FE", PAL["fea_stroke"], PAL["fea_dark"]),
-        (76.9, r"Spa: $\mathrm{LN}(H_{\mathrm{spa},i})$", "#FEE2E2", PAL["spa_stroke"], PAL["spa_dark"]),
+        (88.7, "Spa", r"$\mathrm{LN}_{\mathrm{spa}}(H_{\mathrm{spa},i})$", "#FEE2E2", PAL["spa_stroke"], PAL["spa_dark"]),
+        (82.8, "Fea", r"$\mathrm{LN}_{\mathrm{fea}}(H_{\mathrm{fea},i})$", "#E0F2FE", PAL["fea_stroke"], PAL["fea_dark"]),
+        (76.9, "Sem", r"$\mathrm{LN}_{\mathrm{sem}}(U_{\mathrm{sem},i})$", "#EDE9FE", PAL["llm_stroke"], PAL["llm_dark"]),
     ]
-    for ty, tlbl, tfc, tec, ttc in tok_bars:
+    for ty, view, formula, tfc, tec, ttc in tok_bars:
         rbox(ax, 107.5, ty, 21.8, 4.5, fc=tfc, ec=tec, lw=1.25, pad=0.25, z=4)
-        txt(ax, 118.4, ty + 2.25, tlbl, fs=10.5, bold=True, color=ttc, z=5)
+        txt(ax, 109.5, ty + 2.25, view, fs=10.5, bold=True, color=ttc, ha="left", z=5)
+        txt(ax, 114.4, ty + 2.25, formula, fs=10.5, bold=True, color=ttc, ha="left", z=5)
 
-    # Clean 3-lane vertical bus in gutter X=100.8..103.5!
-    ortho_arrow(ax, [(97.0, 91.0), (107.3, 91.0)], color=PAL["llm_stroke"], lw=1.75, ms=10, z=5)
+    # Line hops in the gutter keep crossed wires distinct in stack order [Spa, Fea, Sem].
+    ortho_arrow(ax, [(97.0, 91.0), (99.6, 91.0), (99.6, 79.15), (107.3, 79.15)],
+                color=PAL["llm_stroke"], lw=1.75, ms=10, z=5)
 
     ax.plot([97.0, 101.4], [63.2, 63.2], color=PAL["fea_stroke"], lw=1.65, zorder=5)
     ax.add_patch(Circle((101.4, 63.2), 0.44, facecolor=PAL["fea_stroke"], zorder=6))
-    ortho_arrow(ax, [(101.4, 63.2), (101.4, 85.05), (107.3, 85.05)], color=PAL["fea_stroke"], lw=1.65, ms=10, z=5)
+    ax.plot([101.4, 101.4], [63.2, 78.5], color=PAL["fea_stroke"], lw=1.65, zorder=5)
+    ax.add_patch(Arc((101.4, 79.15), 1.3, 1.3, theta1=270, theta2=90,
+                     edgecolor=PAL["fea_stroke"], lw=1.65, zorder=6))
+    ortho_arrow(ax, [(101.4, 79.8), (101.4, 85.05), (107.3, 85.05)], color=PAL["fea_stroke"], lw=1.65, ms=10, z=5)
     ortho_arrow(ax, [(101.4, 63.2), (101.4, 57.0), (106.0, 57.0)], color=PAL["fea_stroke"], lw=1.65, ms=10, z=5)
 
     ax.plot([97.0, 103.0], [41.2, 41.2], color=PAL["spa_stroke"], lw=1.65, zorder=5)
     ax.plot([103.0, 103.0], [41.2, 51.0], color=PAL["spa_stroke"], lw=1.65, zorder=5)
     ax.add_patch(Circle((103.0, 51.0), 0.44, facecolor=PAL["spa_stroke"], zorder=6))
-    ortho_arrow(ax, [(103.0, 51.0), (103.0, 79.15), (107.3, 79.15)], color=PAL["spa_stroke"], lw=1.65, ms=10, z=5)
+    ax.plot([103.0] * 5, [51.0, 78.5, np.nan, 79.8, 84.4], color=PAL["spa_stroke"], lw=1.65, zorder=5)
+    for crossing_y in (79.15, 85.05):
+        ax.add_patch(Arc((103.0, crossing_y), 1.3, 1.3, theta1=270, theta2=90,
+                         edgecolor=PAL["spa_stroke"], lw=1.65, zorder=6))
+    ortho_arrow(ax, [(103.0, 85.7), (103.0, 90.95), (107.3, 90.95)], color=PAL["spa_stroke"], lw=1.65, ms=10, z=5)
     ortho_arrow(ax, [(103.0, 51.0), (106.0, 51.0)], color=PAL["spa_stroke"], lw=1.65, ms=10, z=5)
 
     arrow(ax, 130.8, 86.7, 134.2, 86.7, color=PAL["fus_stroke"], lw=1.85)
 
-    # --- D2: 4-Head View Self-Attention + Aligned [LLM, Fea, Spa] 3x3 Matrix [Rev #5] ---
+    # --- D2: 4-Head View Self-Attention in [Spa, Fea, Sem] order ---
     rbox(ax, 134.5, 74.8, 28.9, 23.8, fc="#FFFFFF", ec="#D97706", lw=1.35, pad=0.45, z=3)
     txt(ax, 148.95, 95.7,
         "4头视图自注意力" if is_zh else "4-Head View Self-Attn",
         fs=11.4 if is_zh else 11.1, bold=True, is_zh=is_zh, color=PAL["fus_dark"], z=4)
 
-    # Permuted to [LLM, Fea, Spa] so rows 0,1,2 match top-to-bottom Token Stack!
     attn_mat = np.array([
-        [0.50, 0.26, 0.24],  # LLM row
-        [0.38, 0.42, 0.20],  # Fea row
-        [0.30, 0.22, 0.48],  # Spa row
+        [0.48, 0.22, 0.30],  # Spa row
+        [0.20, 0.42, 0.38],  # Fea row
+        [0.24, 0.26, 0.50],  # Sem row
     ])
     mx0, my0, mcell = 141.6, 78.4, 4.35
-    vlabels = ["LLM", "Fea", "Spa"]
+    vlabels = ["Spa", "Fea", "Sem"]
     for r in range(3):
         txt(ax, mx0 - 0.65, my0 + (2 - r + 0.5) * mcell, vlabels[r],
             fs=10.0, bold=True, color="#1E293B", ha="right", z=5)

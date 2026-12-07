@@ -240,11 +240,11 @@ def main():
     )
 
     fbox(ax, ax_b + 1.0, ay_b + 0.90, aw_b - 2.0, 4.50, fc=soft_b, ec="#DDD6FE", lw=0.95)
-    step_label(ax, ax_b + 1.60, ay_b + 4.40, ax_b + aw_b - 1.60, "B2", "低秩语义投影", PAL["purple"][0], r"$H_{\mathrm{sem}}$ 为语义 Token · $2560\to64\to d$ 维")
+    step_label(ax, ax_b + 1.60, ay_b + 4.40, ax_b + aw_b - 1.60, "B2", "低秩语义投影", PAL["purple"][0], r"$U_{\mathrm{sem}}$ 为末层线性输出 · $2560\to64\to d$ 维")
     ax.text(
         ax_b + aw_b / 2, ay_b + 2.25,
-        r"$H_{\mathrm{sem}} = \mathrm{LN}\!\left(\mathrm{GELU}\!\left(\mathrm{LN}\!\left(\tilde{H}_{\mathrm{llm}} W_{s1} + b_{s1}\right)\right) W_{s2} + b_{s2}\right) \in \mathbb{R}^{N \times d}$",
-        fontsize=10.8, color=C_TEXT, va="center", ha="center", zorder=5,
+        r"$U_{\mathrm{sem}} = \mathrm{GELU}\!\left(\mathrm{LN}_{r}\!\left(\tilde{H}_{\mathrm{llm}} W_{s1} + b_{s1}\right)\right) W_{s2} + b_{s2},\qquad H_{\mathrm{sem}} = \mathrm{LN}_{\mathrm{sem}}(U_{\mathrm{sem}}) \in \mathbb{R}^{N \times d}$",
+        fontsize=10.2, color=C_TEXT, va="center", ha="center", zorder=5,
     )
 
     # Arrow A -> B (clean wider corridor 45.6 -> 49.4)
@@ -355,10 +355,10 @@ def main():
     soft_2, _, tc_2 = card(ax, ax_2, ay_2, aw_2, ah_2, "amber", "★ 创新 2：低秩门控三视图注意力融合", badge="融合·跨模态交互")
 
     fbox(ax, ax_2 + 1.0, ay_2 + 19.60 + weight_row, aw_2 - 2.0, 4.35, fc=soft_2, ec="#FDE68A", lw=0.95)
-    step_label(ax, ax_2 + 1.60, ay_2 + 23.02 + weight_row, ax_2 + aw_2 - 1.60, "F1", "三视图 Token 序列", PAL["amber"][0], r"按空间、表达、语义排列")
+    step_label(ax, ax_2 + 1.60, ay_2 + 23.02 + weight_row, ax_2 + aw_2 - 1.60, "F1", "三视图 Token 序列", PAL["amber"][0], r"三路独立归一化 · 语义归一化见 B2")
     ax.text(
         ax_2 + aw_2 / 2, ay_2 + 21.02 + weight_row,
-        r"$T_i = \left[\mathrm{LN}(H_{\mathrm{spa}, i}),\;\; \mathrm{LN}(H_{\mathrm{fea}, i}),\;\; H_{\mathrm{sem}, i}\right] \in \mathbb{R}^{3 \times d}$",
+        r"$T_i = \left[\mathrm{LN}_{\mathrm{spa}}(H_{\mathrm{spa},i}),\; \mathrm{LN}_{\mathrm{fea}}(H_{\mathrm{fea},i}),\; \mathrm{LN}_{\mathrm{sem}}(U_{\mathrm{sem},i})\right] \in \mathbb{R}^{3 \times d}$",
         fontsize=10.8, color=C_TEXT, va="center", ha="center", zorder=5,
     )
 
@@ -408,7 +408,12 @@ def main():
     soft_3, _, tc_3 = card(ax, ax_3, ay_3, aw_3, ah_3, "green", "★ 创新 3：双视图共识远端去偏对比", badge="全局·0 额外参数")
 
     fbox(ax, ax_3 + 1.0, ay_3 + 9.05, aw_3 - 2.0, 4.40, fc=soft_3, ec="#A7F3D0", lw=0.95)
-    step_label(ax, ax_3 + 1.55, ay_3 + 12.60, ax_3 + aw_3 - 1.55, "G1", "远端共识点对", PAL["green"][0], r"$\mathcal{C}$ 为双视图互近邻通过远距筛选的点对")
+    step_label(
+        ax, ax_3 + 1.55, ay_3 + 12.60, ax_3 + aw_3 - 1.55,
+        "G1", "远端共识点对", PAL["green"][0],
+        r"表达与语义 PCA 均互为前 48 近邻 · 原图无边 · 距离 $>3d_{\mathrm{ring}}$"
+        r" · $d_{\mathrm{ring}}$ 为物理邻边长度中位数",
+    )
     ax.text(
         ax_3 + aw_3 / 2, ay_3 + 11.05,
         r"$\mathcal{C} = \{(i,j) \mid j \in \mathcal{N}_{48}^{\mathrm{mut}}(X_{\mathrm{pca}}, i) \cap \mathcal{N}_{48}^{\mathrm{mut}}(S_{\mathrm{pca}}, i),$",
@@ -532,7 +537,7 @@ def main():
     # Subtle bottom footnote
     ax.text(
         50.0, 0.72,
-        "符号约定：r = 64 专指低秩语义瓶颈维度，物理邻域中位环间距记为 d_ring（无符号冲突）；N 为 spot 数量，F 为高变基因数，d 为潜表示维度，K 为空间域类别数。",
+        "低秩语义瓶颈维度 r = 64 · N 为 spot 数量，F 为高变基因数，d 为潜表示维度，K 为空间域类别数。",
         fontproperties=FONT_REG, fontsize=8.1, color=C_MUTED, va="center", ha="center", zorder=4,
     )
 
