@@ -306,15 +306,15 @@ def main():
     step_label(ax, ax_2 + 1.60, ay_2 + 15.05, "F2", "4 头确定性视图自注意力（动态生成可解释 3×3 跨视图权重矩阵）", PAL["amber"][0])
     ax.text(
         ax_2 + aw_2 / 2, ay_2 + 12.95,
-        r"$A_i^{(h)} = \mathrm{softmax}\!\left(\frac{Q_i^{(h)} (K_i^{(h)})^\top}{\sqrt{d_h}}\right) \in \mathbb{R}^{3 \times 3}, \quad T_{\mathrm{attn}, i} = \mathrm{Concat}_{h=1}^{4}\!\left(A_i^{(h)} V_i^{(h)}\right)$",
+        r"$A_i^{(h)} = \mathrm{softmax}\!\left(\frac{Q_i^{(h)} (K_i^{(h)})^\top}{\sqrt{d_h}}\right) \in \mathbb{R}^{3 \times 3}, \quad T_{\mathrm{attn}, i} = \mathrm{Concat}_{h=1}^{4}\!\left(A_i^{(h)} V_i^{(h)}\right) \in \mathbb{R}^{3 \times d}$",
         fontsize=10.7, color=C_TEXT, va="center", ha="center", zorder=5,
     )
 
     fbox(ax, ax_2 + 1.0, ay_2 + 7.45, aw_2 - 2.0, 3.55, fc=soft_2, ec="#FDE68A", lw=0.95)
-    step_label(ax, ax_2 + 1.60, ay_2 + 10.15, "F3", "拼接投影并拆分为门控项 G 与偏移项 V（双图拼接基线）", PAL["amber"][0])
+    step_label(ax, ax_2 + 1.60, ay_2 + 10.15, "F3", "按 Token 顺序展平为 3d 维，再投影拆分为门控项 G 与偏移项 V（各 2d 维）", PAL["amber"][0])
     ax.text(
         ax_2 + aw_2 / 2, ay_2 + 8.55,
-        r"$[G_i \,\|\, V_i] = T_{\mathrm{attn}, i} W_{\mathrm{out}} + b_{\mathrm{out}} \in \mathbb{R}^{4d}, \qquad Z_{\mathrm{gcn}} = [H_{\mathrm{spa}} \,\|\, H_{\mathrm{fea}}] \in \mathbb{R}^{N \times 2d}$",
+        r"$[G_i \,\|\, V_i] = \mathrm{vec}_{\mathrm{row}}\!\left(T_{\mathrm{attn}, i}\right) W_{\mathrm{out}} + b_{\mathrm{out}} \in \mathbb{R}^{4d}, \qquad Z_{\mathrm{gcn}} = [H_{\mathrm{spa}} \,\|\, H_{\mathrm{fea}}] \in \mathbb{R}^{N \times 2d}$",
         fontsize=10.7, color=C_TEXT, va="center", ha="center", zorder=5,
     )
 
@@ -377,7 +377,7 @@ def main():
     )
     ax.text(
         ax_3 + aw_3 / 2, ay_3 + 1.10,
-        r"$P_{ij} = \sigma(\cos(Z_{\mathrm{final}, i},\, Z_{\mathrm{final}, j}))$",
+        r"$P_{ij} = \sigma(\cos(Z_{\mathrm{final}, i},\, Z_{\mathrm{final}, j})) \quad (i \neq j), \qquad P_{ii} = \sigma(0) = \frac{1}{2}$",
         fontsize=8.8, color=C_SUB, va="center", ha="center", zorder=5,
     )
 
