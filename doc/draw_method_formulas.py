@@ -220,8 +220,8 @@ def main():
     step_label(ax, ax_a + 1.60, ay_a + 4.12, "A1", "自环行归一化邻接矩阵（供表达图分支、频谱空间编码器与语义去噪使用）", PAL["slate"][0])
     ax.text(
         ax_a + aw_a / 2, ay_a + 2.15,
-        r"$\tilde{A}_{\mathrm{spa}} = D_{\mathrm{spa}}^{-1}(A_{\mathrm{spa}} + I), \qquad \tilde{A}_{\mathrm{fea}} = D_{\mathrm{fea}}^{-1}(A_{\mathrm{fea}} + I)$",
-        fontsize=12.4, color=C_TEXT, va="center", ha="center", zorder=5,
+        "空间图 " + r"$\tilde{A}_{\mathrm{spa}} = D_{\mathrm{spa}}^{-1}(A_{\mathrm{spa}} + I)$" + "    ·    特征图 " + r"$\tilde{A}_{\mathrm{fea}} = D_{\mathrm{fea}}^{-1}(A_{\mathrm{fea}} + I)$",
+        fontproperties=FONT_MED, fontsize=11.0, color=C_TEXT, va="center", ha="center", zorder=5,
     )
 
     ax_b, ay_b, aw_b, ah_b = 49.4, 49.6, 49.2, 13.7
@@ -231,16 +231,16 @@ def main():
     step_label(ax, ax_b + 1.60, ay_b + 9.68, "B1", "1 跳空间邻域语义去噪（抑制单点测序 dropout 引起的语义抖动，残差权重 0.5）", PAL["purple"][0])
     ax.text(
         ax_b + aw_b / 2, ay_b + 7.48,
-        r"$\tilde{H}_{\mathrm{llm}} = (1 - \alpha_{\mathrm{ctx}})\,H_{\mathrm{llm}} + \alpha_{\mathrm{ctx}}\,\tilde{A}_{\mathrm{spa}} H_{\mathrm{llm}}, \qquad \alpha_{\mathrm{ctx}} = 0.5$",
-        fontsize=12.2, color=C_TEXT, va="center", ha="center", zorder=5,
+        "去噪语义 " + r"$\tilde{H}_{\mathrm{llm}} = (1 - \alpha_{\mathrm{ctx}})\,H_{\mathrm{llm}} + \alpha_{\mathrm{ctx}}\,\tilde{A}_{\mathrm{spa}} H_{\mathrm{llm}}$" + "   （残差权重 " + r"$\alpha_{\mathrm{ctx}} = 0.5$" + "）",
+        fontproperties=FONT_MED, fontsize=10.8, color=C_TEXT, va="center", ha="center", zorder=5,
     )
 
     fbox(ax, ax_b + 1.0, ay_b + 0.90, aw_b - 2.0, 4.50, fc=soft_b, ec="#DDD6FE", lw=0.95)
     step_label(ax, ax_b + 1.60, ay_b + 4.40, "B2", "紧凑低秩语义瓶颈（2560 维 → 秩 64 → 潜维 d，取代高参 FiLM，防高维过拟合）", PAL["purple"][0])
     ax.text(
         ax_b + aw_b / 2, ay_b + 2.25,
-        r"$H_{\mathrm{sem}} = \mathrm{LN}\!\left(\mathrm{GELU}\!\left(\mathrm{LN}\!\left(\tilde{H}_{\mathrm{llm}} W_{s1} + b_{s1}\right)\right) W_{s2} + b_{s2}\right) \in \mathbb{R}^{N \times d}$",
-        fontsize=11.9, color=C_TEXT, va="center", ha="center", zorder=5,
+        "语义 Token  " + r"$H_{\mathrm{sem}} = \mathrm{LN}\!\left(\mathrm{GELU}\!\left(\mathrm{LN}\!\left(\tilde{H}_{\mathrm{llm}} W_{s1} + b_{s1}\right)\right) W_{s2} + b_{s2}\right) \in \mathbb{R}^{N \times d}$",
+        fontproperties=FONT_MED, fontsize=10.8, color=C_TEXT, va="center", ha="center", zorder=5,
     )
 
     # Arrow A -> B (clean wider corridor 45.6 -> 49.4)
@@ -258,8 +258,8 @@ def main():
     step_label(ax, ax_c + 1.60, ay_c + 23.12, "C1", "表达特征图分支（两层图卷积聚合表达谱相似的 spot，捕获全局表达共性）", PAL["blue"][0])
     ax.text(
         ax_c + aw_c / 2, ay_c + 21.52,
-        r"$H_{\mathrm{fea}} = \tilde{A}_{\mathrm{fea}}\,\mathrm{ReLU}\!\left(\tilde{A}_{\mathrm{fea}} X W_{f1} + b_{f1}\right) W_{f2} + b_{f2} \in \mathbb{R}^{N \times d}$",
-        fontsize=11.5, color=C_TEXT, va="center", ha="center", zorder=5,
+        "表达表征 " + r"$H_{\mathrm{fea}} = \tilde{A}_{\mathrm{fea}}\,\mathrm{ReLU}\!\left(\tilde{A}_{\mathrm{fea}} X W_{f1} + b_{f1}\right) W_{f2} + b_{f2} \in \mathbb{R}^{N \times d}$",
+        fontproperties=FONT_MED, fontsize=10.5, color=C_TEXT, va="center", ha="center", zorder=5,
     )
 
     # C2: Spatial Layer 1 + multi-hop
@@ -267,8 +267,8 @@ def main():
     step_label(ax, ax_c + 1.60, ay_c + 19.27, "C2", "空间一层降维去噪与 0/1/2 跳邻域平均（仅需 2 次稀疏图乘，无需特征分解）", PAL["red"][0])
     ax.text(
         ax_c + aw_c / 2, ay_c + 17.68,
-        r"$S = \tilde{A}_{\mathrm{spa}}, \;\; H^{(1)} = \mathrm{ReLU}(S X W_{p1} + b_{p1}), \;\; X_0 = H^{(1)} W_{p2}, \;\; X_1 = S X_0, \;\; X_2 = S X_1$",
-        fontsize=10.5, color=C_TEXT, va="center", ha="center", zorder=5,
+        "邻域算子 " + r"$S=\tilde{A}_{\mathrm{spa}}$" + "   ·   " + r"$H^{(1)}=\mathrm{ReLU}(S X W_{p1}+b_{p1})$" + "   ·   0/1/2跳 " + r"$X_0=H^{(1)}W_{p2},\; X_1=SX_0,\; X_2=SX_1$",
+        fontproperties=FONT_MED, fontsize=9.2, color=C_TEXT, va="center", ha="center", zorder=5,
     )
 
     # C3: 2nd-order Bernstein 3-band decomposition via two-pass smooth/detail split
@@ -276,45 +276,51 @@ def main():
     step_label(ax, ax_c + 1.60, ay_c + 15.45, "C3", "二阶 Bernstein 三频带拆解（两遍「平滑 P / 细节 Q」拆分：低频去噪 · 中频条带 · 高频保边）", PAL["red"][0])
     ax.text(
         ax_c + aw_c / 2, ay_c + 13.82,
-        r"$P = \frac{X_0 + X_1}{2},\;\; Q = \frac{X_0 - X_1}{2} \quad \Longrightarrow \quad SP = \frac{X_1 + X_2}{2},\;\; SQ = \frac{X_1 - X_2}{2}$",
-        fontsize=10.8, color=C_SUB, va="center", ha="center", zorder=5,
+        "平滑 " + r"$P = \frac{X_0 + X_1}{2}$" + "，细节 " + r"$Q = \frac{X_0 - X_1}{2}$" + r" $\;\Longrightarrow\;$ " + "一跳平滑 " + r"$SP = \frac{X_1 + X_2}{2}$" + "，一跳细节 " + r"$SQ = \frac{X_1 - X_2}{2}$",
+        fontproperties=FONT_MED, fontsize=9.6, color=C_SUB, va="center", ha="center", zorder=5,
     )
     ax.text(
         ax_c + aw_c / 2, ay_c + 11.90,
-        r"$B_0 = \frac{P+SP}{2} = \frac{X_0+2X_1+X_2}{4}, \quad B_1 = \frac{P-SP}{2}+\frac{Q+SQ}{2} = \frac{X_0-X_2}{2}, \quad B_2 = \frac{Q-SQ}{2} = \frac{X_0-2X_1+X_2}{4}$",
-        fontsize=10.2, color=C_TEXT, va="center", ha="center", zorder=5,
+        "低频 " + r"$B_0 = \frac{P+SP}{2} = \frac{X_0+2X_1+X_2}{4}$" + "   中频 " + r"$B_1 = \frac{P-SP}{2}+\frac{Q+SQ}{2} = \frac{X_0-X_2}{2}$" + "   高频 " + r"$B_2 = \frac{Q-SQ}{2} = \frac{X_0-2X_1+X_2}{4}$",
+        fontproperties=FONT_MED, fontsize=9.2, color=C_TEXT, va="center", ha="center", zorder=5,
     )
 
-    # C4: Node-Adaptive Gate (left main formula 1-line + right structured parameter card)
+    # C4: Node-Adaptive Gate (left main formula 1-line + right labeled parameter card)
     fbox(ax, ax_c + 1.0, ay_c + 4.75, aw_c - 2.0, 5.75, fc=soft_c, ec="#FECACA", lw=0.95)
     step_label(ax, ax_c + 1.60, ay_c + 9.75, "C4", "节点级自适应门控（6 维局部频带统计 + 高频自驱动防退化偏置 + 5% 均匀保底）", PAL["red"][0])
 
-    # Left: Main formula (single crisp line, vertically centered)
+    # Left: Main formula (single crisp line with label above/prefix)
     ax.text(
-        ax_c + 16.5, ay_c + 7.10,
+        ax_c + 15.8, ay_c + 8.20,
+        "三频带自适应权重（低 / 中 / 高）",
+        fontproperties=FONT_MED, fontsize=8.1, color=PAL["red"][3], va="center", ha="center", zorder=5,
+    )
+    ax.text(
+        ax_c + 15.8, ay_c + 6.70,
         r"$g_i = (1-\varepsilon)\,\mathrm{softmax}\!\left(\pi_0 + \eta[-h_i,0,h_i] + \kappa\tanh(\mathrm{MLP}_{\mathrm{gate}}(s_i))\right) + \frac{\varepsilon}{3}\mathbf{1}$",
-        fontsize=10.1, color=C_TEXT, va="center", ha="center", zorder=5,
+        fontsize=9.6, color=C_TEXT, va="center", ha="center", zorder=5,
     )
 
-    # Right: Clean white parameter & symbol definition card (4 aligned rows)
-    rbox(ax, ax_c + 32.0, ay_c + 5.05, 17.0, 4.10, fc="#FFFFFF", ec="#FECACA", lw=0.85, r=0.45, zorder=4)
-    c4_rx = ax_c + 32.60
+    # Right: Clean white parameter & symbol definition card (4 labeled rows)
+    rbox(ax, ax_c + 30.2, ay_c + 5.05, 18.8, 4.10, fc="#FFFFFF", ec="#FECACA", lw=0.85, r=0.45, zorder=4)
+    c4_rx = ax_c + 30.75
     c4_rows = [
-        (8.58, r"$r_{i,m}=\mathrm{RMS}(B_{m,i}),\; f_{i,m}=r_{i,m}/(r_{i,0}+r_{i,1}+r_{i,2})$"),
-        (7.56, r"$a_{i,m}=\cos(B_{m,i},X_{0,i}),\;\; s_i=[f_i,a_i]\in\mathbb{R}^6$"),
-        (6.54, r"$h_i=f_{i,1}+f_{i,2},\;\; \pi_0=(0.4,\,-0.2,\,-0.8)$"),
-        (5.52, r"$\eta=0.5,\;\; \kappa=0.6,\;\; \varepsilon=0.05,\;\; \mathrm{MLP}: 6\!\to\!12\!\to\!3$"),
+        (8.58, "强度占比", r"$r_{i,m}=\mathrm{RMS}(B_{m,i}),\; f_{i,m}=r_{i,m}/(r_{i,0}+r_{i,1}+r_{i,2})$"),
+        (7.56, "方向对齐", r"$a_{i,m}=\cos(B_{m,i},X_{0,i}),\; s_i=[f_i,a_i]\!\in\!\mathbb{R}^6$"),
+        (6.54, "高频/先验", r"$h_i=f_{i,1}+f_{i,2},\; \pi_0=(0.4,-0.2,-0.8)$"),
+        (5.52, "门控超参", r"$\eta=0.5,\; \kappa=0.6,\; \varepsilon=0.05,\; \mathrm{MLP}:6\!\to\!12\!\to\!3$"),
     ]
-    for ry, rtxt in c4_rows:
-        ax.text(c4_rx, ay_c + ry, rtxt, fontsize=8.4, color=C_SUB, va="center", ha="left", zorder=5)
+    for ry, rlbl, rtxt in c4_rows:
+        ax.text(c4_rx, ay_c + ry, rlbl, fontproperties=FONT_BOLD, fontsize=7.6, color=PAL["red"][3], va="center", ha="left", zorder=5)
+        ax.text(c4_rx + 3.85, ay_c + ry, rtxt, fontsize=7.6, color=C_SUB, va="center", ha="left", zorder=5)
 
     # C5: DC Calibration + 1-hop Residual
     fbox(ax, ax_c + 1.0, ay_c + 0.70, aw_c - 2.0, 3.65, fc="#FFF5F5", ec=PAL["red"][0], lw=1.05)
     step_label(ax, ax_c + 1.60, ay_c + 3.55, "C5", "单位直流增益校准（保证均质区域幅值不漂移）+ 1 跳空间残差融合（混合比 0.30）", PAL["red"][0])
     ax.text(
         ax_c + aw_c / 2, ay_c + 1.92,
-        r"$H_{\mathrm{spec}, i} = \frac{1}{g_{i,0}}\sum_{m=0}^{2} g_{i,m} B_{m,i}, \qquad H_{\mathrm{spa}} = (1 - \rho) X_1 + \rho H_{\mathrm{spec}} + b_{p2} \in \mathbb{R}^{N \times d}$",
-        fontsize=11.2, color=C_TEXT, va="center", ha="center", zorder=5,
+        "直流校准 " + r"$H_{\mathrm{spec}, i} = \frac{1}{g_{i,0}}\sum_{m=0}^{2} g_{i,m} B_{m,i}$" + "     ·     空间表征 " + r"$H_{\mathrm{spa}} = (1 - \rho) X_1 + \rho H_{\mathrm{spec}} + b_{p2} \in \mathbb{R}^{N \times d}$",
+        fontproperties=FONT_MED, fontsize=10.0, color=C_TEXT, va="center", ha="center", zorder=5,
     )
 
     # --- Card Innovation 2 ---
@@ -325,37 +331,37 @@ def main():
     step_label(ax, ax_2 + 1.60, ay_2 + 23.02, "F1", "三视图 Token 序列构造（显式模态对齐，彻底取代黑盒 FiLM）", PAL["amber"][0])
     ax.text(
         ax_2 + aw_2 / 2, ay_2 + 21.02,
-        r"$T_i = \left[\mathrm{LN}(H_{\mathrm{spa}, i}),\;\; \mathrm{LN}(H_{\mathrm{fea}, i}),\;\; H_{\mathrm{sem}, i}\right] \in \mathbb{R}^{3 \times d}$",
-        fontsize=11.9, color=C_TEXT, va="center", ha="center", zorder=5,
+        "三视图序列 " + r"$T_i = \left[\mathrm{LN}(H_{\mathrm{spa}, i}),\;\; \mathrm{LN}(H_{\mathrm{fea}, i}),\;\; H_{\mathrm{sem}, i}\right] \in \mathbb{R}^{3 \times d}$",
+        fontproperties=FONT_MED, fontsize=10.8, color=C_TEXT, va="center", ha="center", zorder=5,
     )
 
     fbox(ax, ax_2 + 1.0, ay_2 + 13.75, aw_2 - 2.0, 5.25, fc=soft_2, ec="#FDE68A", lw=0.95)
     step_label(ax, ax_2 + 1.60, ay_2 + 18.08, "F2", "4 头确定性视图自注意力（动态生成可解释 3×3 跨视图权重矩阵）", PAL["amber"][0])
     ax.text(
         ax_2 + aw_2 / 2, ay_2 + 15.65,
-        r"$A_i^{(h)} = \mathrm{softmax}\!\left(\frac{Q_i^{(h)} (K_i^{(h)})^\top}{\sqrt{d_h}}\right) \in \mathbb{R}^{3 \times 3}, \quad T_{\mathrm{attn}, i} = \mathrm{Concat}_{h=1}^{4}\!\left(A_i^{(h)} V_i^{(h)}\right) \in \mathbb{R}^{3 \times d}$",
-        fontsize=10.8, color=C_TEXT, va="center", ha="center", zorder=5,
+        "视图权重 " + r"$A_i^{(h)} = \mathrm{softmax}\!\left(\frac{Q_i^{(h)} (K_i^{(h)})^\top}{\sqrt{d_h}}\right) \in \mathbb{R}^{3 \times 3}$" + "   交互 " + r"$T_{\mathrm{attn}, i} = \mathrm{Concat}_{h=1}^{4}\!\left(A_i^{(h)} V_i^{(h)}\right) \in \mathbb{R}^{3 \times d}$",
+        fontproperties=FONT_MED, fontsize=9.6, color=C_TEXT, va="center", ha="center", zorder=5,
     )
 
     fbox(ax, ax_2 + 1.0, ay_2 + 8.75, aw_2 - 2.0, 4.40, fc=soft_2, ec="#FDE68A", lw=0.95)
     step_label(ax, ax_2 + 1.60, ay_2 + 12.22, "F3", "按 Token 顺序展平为 3d 维，再投影拆分为门控项 G 与偏移项 V（各 2d 维）", PAL["amber"][0])
     ax.text(
         ax_2 + aw_2 / 2, ay_2 + 10.22,
-        r"$[G_i \,\|\, V_i] = \mathrm{vec}_{\mathrm{row}}\!\left(T_{\mathrm{attn}, i}\right) W_{\mathrm{out}} + b_{\mathrm{out}} \in \mathbb{R}^{4d}, \qquad Z_{\mathrm{gcn}} = [H_{\mathrm{spa}} \,\|\, H_{\mathrm{fea}}] \in \mathbb{R}^{N \times 2d}$",
-        fontsize=10.8, color=C_TEXT, va="center", ha="center", zorder=5,
+        "门控/偏移 " + r"$[G_i \,\|\, V_i] = \mathrm{vec}_{\mathrm{row}}\!\left(T_{\mathrm{attn}, i}\right) W_{\mathrm{out}} + b_{\mathrm{out}} \in \mathbb{R}^{4d}$" + "   双图基线 " + r"$Z_{\mathrm{gcn}} = [H_{\mathrm{spa}} \,\|\, H_{\mathrm{fea}}]$",
+        fontproperties=FONT_MED, fontsize=9.5, color=C_TEXT, va="center", ha="center", zorder=5,
     )
 
     fbox(ax, ax_2 + 1.0, ay_2 + 0.70, aw_2 - 2.0, 7.45, fc="#FFFBEB", ec=PAL["amber"][0], lw=1.05)
     step_label(ax, ax_2 + 1.60, ay_2 + 7.22, "F4", "有界门控残差更新（增益严格受限于 [0.5, 1.5]）与融合 MLP 降维", PAL["amber"][0])
     ax.text(
         ax_2 + aw_2 / 2, ay_2 + 4.95,
-        r"$Z_{\mathrm{fused}} = Z_{\mathrm{gcn}} \odot \left(1 + 0.5\,\tanh(G)\right) + V$",
-        fontsize=12.5, color=C_TEXT, va="center", ha="center", zorder=5,
+        "门控融合  " + r"$Z_{\mathrm{fused}} = Z_{\mathrm{gcn}} \odot \left(1 + 0.5\,\tanh(G)\right) + V$",
+        fontproperties=FONT_MED, fontsize=11.4, color=C_TEXT, va="center", ha="center", zorder=5,
     )
     ax.text(
         ax_2 + aw_2 / 2, ay_2 + 2.30,
-        r"$Z_{\mathrm{final}} = \mathrm{MLP}_{\mathrm{fuse}}(Z_{\mathrm{fused}}) \in \mathbb{R}^{N \times d}$",
-        fontsize=12.1, color=tc_2, va="center", ha="center", zorder=5,
+        "最终潜表示  " + r"$Z_{\mathrm{final}} = \mathrm{MLP}_{\mathrm{fuse}}(Z_{\mathrm{fused}}) \in \mathbb{R}^{N \times d}$",
+        fontproperties=FONT_MED, fontsize=11.0, color=tc_2, va="center", ha="center", zorder=5,
     )
 
     # Arrows Row 1 -> Row 2 and C -> Innovation 2 (wider corridor 52.0 -> 55.8)
@@ -378,34 +384,34 @@ def main():
     step_label(ax, ax_3 + 1.55, ay_3 + 12.60, "G1", "离线识别高置信远端同类（双视图 PCA 双向互近邻 k=48 + 远距过滤）", PAL["green"][0])
     ax.text(
         ax_3 + aw_3 / 2, ay_3 + 11.05,
-        r"$\mathcal{C} = \{(i,j) \mid j \in \mathcal{N}_{48}^{\mathrm{mut}}(X_{\mathrm{pca}}, i) \cap \mathcal{N}_{48}^{\mathrm{mut}}(S_{\mathrm{pca}}, i),$",
-        fontsize=10.2, color=C_TEXT, va="center", ha="center", zorder=5,
+        "共识同类集 " + r"$\mathcal{C} = \{(i,j) \mid j \in \mathcal{N}_{48}^{\mathrm{mut}}(X_{\mathrm{pca}}, i) \cap \mathcal{N}_{48}^{\mathrm{mut}}(S_{\mathrm{pca}}, i),$",
+        fontproperties=FONT_MED, fontsize=9.4, color=C_TEXT, va="center", ha="center", zorder=5,
     )
     ax.text(
         ax_3 + aw_3 / 2, ay_3 + 9.75,
-        r"$\|p_i - p_j\|_2 > 3\,d_{\mathrm{ring}},\;\; A_{\mathrm{spa}, ij} = 0\}$",
-        fontsize=10.2, color=C_TEXT, va="center", ha="center", zorder=5,
+        "远距过滤 " + r"$\|p_i - p_j\|_2 > 3\,d_{\mathrm{ring}},\;\; A_{\mathrm{spa}, ij} = 0\}$",
+        fontproperties=FONT_MED, fontsize=9.4, color=C_TEXT, va="center", ha="center", zorder=5,
     )
 
     fbox(ax, ax_3 + 1.0, ay_3 + 5.55, aw_3 - 2.0, 3.05, fc=soft_3, ec="#A7F3D0", lw=0.95)
     step_label(ax, ax_3 + 1.55, ay_3 + 7.75, "G2", "假负例掩蔽矩阵（仅撤除远端错误排斥，不强行拉近）", PAL["green"][0])
     ax.text(
         ax_3 + aw_3 / 2, ay_3 + 6.40,
-        r"$M^{\mathrm{neg}}_{ij} = 0\;\mathrm{if}\;(i,j)\in\mathcal{C}\;\mathrm{or}\;A_{\mathrm{spa},ij}=1,\quad \mathrm{else}\;1$",
-        fontsize=10.6, color=C_TEXT, va="center", ha="center", zorder=5,
+        "负例掩码 " + r"$M^{\mathrm{neg}}_{ij} = 0\;\mathrm{if}\;(i,j)\in\mathcal{C}\;\mathrm{or}\;A_{\mathrm{spa},ij}=1,\;\; \mathrm{else}\;1$",
+        fontproperties=FONT_MED, fontsize=9.6, color=C_TEXT, va="center", ha="center", zorder=5,
     )
 
     fbox(ax, ax_3 + 1.0, ay_3 + 0.70, aw_3 - 2.0, 4.40, fc="#ECFDF5", ec=PAL["green"][0], lw=1.05)
     step_label(ax, ax_3 + 1.55, ay_3 + 4.25, "G3", "去偏空间对比损失（基于潜表示余弦相似度激活概率）", PAL["green"][0])
     ax.text(
         ax_3 + aw_3 / 2, ay_3 + 2.35,
-        r"$\mathcal{L}_{\mathrm{spa}}^{\mathrm{debias}} = -\frac{1}{2N^2}\sum_{i,j}\left[A_{\mathrm{spa}, ij}\log P_{ij} + M^{\mathrm{neg}}_{ij}\log(1 - P_{ij})\right]$",
-        fontsize=10.7, color=tc_3, va="center", ha="center", zorder=5,
+        "对比损失 " + r"$\mathcal{L}_{\mathrm{spa}}^{\mathrm{debias}} = -\frac{1}{2N^2}\sum_{i,j}\left[A_{\mathrm{spa}, ij}\log P_{ij} + M^{\mathrm{neg}}_{ij}\log(1 - P_{ij})\right]$",
+        fontproperties=FONT_MED, fontsize=9.6, color=tc_3, va="center", ha="center", zorder=5,
     )
     ax.text(
         ax_3 + aw_3 / 2, ay_3 + 1.10,
-        r"$P_{ij} = \sigma(\cos(Z_{\mathrm{final}, i},\, Z_{\mathrm{final}, j})) \quad (i \neq j), \qquad P_{ii} = \sigma(0) = \frac{1}{2}$",
-        fontsize=8.8, color=C_SUB, va="center", ha="center", zorder=5,
+        "相似概率 " + r"$P_{ij} = \sigma(\cos(Z_{\mathrm{final}, i},\, Z_{\mathrm{final}, j}))\;(i \neq j),\quad P_{ii} = \sigma(0) = \frac{1}{2}$",
+        fontproperties=FONT_MED, fontsize=8.3, color=C_SUB, va="center", ha="center", zorder=5,
     )
 
     # --- Card D (ZINB & Joint Objective) ---
@@ -416,24 +422,24 @@ def main():
     step_label(ax, ax_d + 1.55, ay_d + 12.60, "D1", "ZINB 表达重构（解码零膨胀分布参数，岭正则 0.05）", PAL["blue"][0])
     ax.text(
         ax_d + aw_d / 2, ay_d + 10.65,
-        r"$\mathcal{L}_{\mathrm{ZINB}} = -\frac{1}{NF}\sum_{i,g}\log P_{\mathrm{ZINB}}(X_{ig};\,\pi_{ig},\theta_{ig},\mu_{ig}) + \frac{\lambda_r}{NF}\|\pi\|_F^2$",
-        fontsize=10.4, color=C_TEXT, va="center", ha="center", zorder=5,
+        "重构损失 " + r"$\mathcal{L}_{\mathrm{ZINB}} = -\frac{1}{NF}\sum_{i,g}\log P_{\mathrm{ZINB}}(X_{ig};\,\pi_{ig},\theta_{ig},\mu_{ig}) + \frac{\lambda_r}{NF}\|\pi\|_F^2$",
+        fontproperties=FONT_MED, fontsize=9.3, color=C_TEXT, va="center", ha="center", zorder=5,
     )
 
     fbox(ax, ax_d + 1.0, ay_d + 4.35, aw_d - 2.0, 4.20, fc=soft_d, ec="#BFDBFE", lw=0.95)
     step_label(ax, ax_d + 1.55, ay_d + 7.68, "D2", "双图通道去相关（按列 L2 归一化的跨视图相关矩阵）", PAL["blue"][0])
     ax.text(
         ax_d + aw_d / 2, ay_d + 5.95,
-        r"$S = \hat{H}_{\mathrm{spa}}^\top \hat{H}_{\mathrm{fea}},\quad \mathcal{L}_{\mathrm{DICR}} = \frac{1}{d}\sum_{k=1}^{d}(S_{kk}-1)^2 + \frac{1}{d(d-1)}\sum_{k\neq l} S_{kl}^2$",
-        fontsize=10.4, color=C_TEXT, va="center", ha="center", zorder=5,
+        "相关阵 " + r"$S_{\mathrm{corr}} = \hat{H}_{\mathrm{spa}}^\top \hat{H}_{\mathrm{fea}}$" + "   " + r"$\mathcal{L}_{\mathrm{DICR}} = \frac{1}{d}\sum_{k=1}^{d}(S_{\mathrm{corr},kk}-1)^2 + \frac{1}{d(d-1)}\sum_{k\neq l} S_{\mathrm{corr},kl}^2$",
+        fontproperties=FONT_MED, fontsize=8.8, color=C_TEXT, va="center", ha="center", zorder=5,
     )
 
     fbox(ax, ax_d + 1.0, ay_d + 0.70, aw_d - 2.0, 3.20, fc="#EFF6FF", ec=PAL["blue"][0], lw=1.25)
     step_label(ax, ax_d + 1.55, ay_d + 3.10, "D3", "三重联合监督总目标（端到端更新编码与融合参数，LLM 冻结）", PAL["blue"][0])
     ax.text(
         ax_d + aw_d / 2, ay_d + 1.58,
-        r"$\mathcal{L}_{\mathrm{total}} = \mathcal{L}_{\mathrm{ZINB}} + \lambda_1\,\mathcal{L}_{\mathrm{spa}}^{\mathrm{debias}} + \lambda_2\,\mathcal{L}_{\mathrm{DICR}}$",
-        fontsize=12.2, color=tc_d, va="center", ha="center", zorder=5,
+        "总损失 " + r"$\mathcal{L}_{\mathrm{total}} = \mathcal{L}_{\mathrm{ZINB}} + \lambda_1\,\mathcal{L}_{\mathrm{spa}}^{\mathrm{debias}} + \lambda_2\,\mathcal{L}_{\mathrm{DICR}}$",
+        fontproperties=FONT_MED, fontsize=11.0, color=tc_d, va="center", ha="center", zorder=5,
     )
 
     # --- Card E (Clustering & Spatial Refinement) ---
@@ -444,21 +450,21 @@ def main():
     step_label(ax, ax_e + 1.45, ay_e + 12.60, "E1", "初始空间域聚类（标准 k-means++）", PAL["indigo"][0])
     ax.text(
         ax_e + aw_e / 2, ay_e + 11.00,
-        r"$\hat{y}^{(0)} = \mathrm{KMeans}(Z_{\mathrm{final}},\, K)$",
-        fontsize=11.8, color=C_TEXT, va="center", ha="center", zorder=5,
+        "初始标签 " + r"$\hat{y}^{(0)} = \mathrm{KMeans}(Z_{\mathrm{final}},\, K)$",
+        fontproperties=FONT_MED, fontsize=10.6, color=C_TEXT, va="center", ha="center", zorder=5,
     )
 
     fbox(ax, ax_e + 0.9, ay_e + 2.55, aw_e - 1.8, 6.85, fc="#EEF2FF", ec=PAL["indigo"][0], lw=1.05)
     step_label(ax, ax_e + 1.45, ay_e + 8.55, "E2", "k=15 物理邻域唯一众数精修", PAL["indigo"][0])
     ax.text(
         ax_e + aw_e / 2, ay_e + 6.55,
-        r"$c^* = \arg\max_c \sum_{j \in \mathcal{N}_{15}^{\mathrm{phy}}(i)} \mathbb{I}(\hat{y}_j^{(0)} = c)$",
-        fontsize=10.6, color=C_TEXT, va="center", ha="center", zorder=5,
+        "众数 " + r"$c^* = \arg\max_c \sum_{j \in \mathcal{N}_{15}^{\mathrm{phy}}(i)} \mathbb{I}(\hat{y}_j^{(0)} = c)$",
+        fontproperties=FONT_MED, fontsize=9.8, color=C_TEXT, va="center", ha="center", zorder=5,
     )
     ax.text(
         ax_e + aw_e / 2, ay_e + 4.35,
-        r"$\hat{y}_i = c^* \;\; (\mathrm{unique}\;c^*\;\mathrm{and}\;\hat{y}_i^{(0)} \neq c^*)$",
-        fontsize=9.5, color=tc_e, va="center", ha="center", zorder=5,
+        "精修 " + r"$\hat{y}_i = c^* \;\; (\mathrm{unique}\;c^*\;\mathrm{and}\;\hat{y}_i^{(0)} \neq c^*)$",
+        fontproperties=FONT_MED, fontsize=8.8, color=tc_e, va="center", ha="center", zorder=5,
     )
     ax.text(
         ax_e + aw_e / 2, ay_e + 3.20,
